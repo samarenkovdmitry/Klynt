@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RiCloseLine } from '@remixicon/react';
@@ -12,6 +13,15 @@ export default function NewProjectModal({ open, onClose }: { open: boolean; onCl
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -45,14 +55,18 @@ export default function NewProjectModal({ open, onClose }: { open: boolean; onCl
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-project-title"
         className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-ink">{t('newProject.title')}</h2>
+          <h2 id="new-project-title" className="text-lg font-semibold text-ink">{t('newProject.title')}</h2>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('auth.close')}
             className="flex h-8 w-8 items-center justify-center rounded-full text-ink-faint transition hover:bg-fill hover:text-ink-secondary"
           >
             <RiCloseLine size={20} />
@@ -90,7 +104,7 @@ export default function NewProjectModal({ open, onClose }: { open: boolean; onCl
               className="w-full rounded-lg border border-line bg-field px-5 py-3.5 text-base text-ink transition placeholder:text-ink-faint outline-none focus:border-[var(--accent-link)] focus:shadow-[inset_0_0_0_1px_var(--accent-link)] focus:bg-white"
             />
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           <button
             type="submit"
             disabled={creating}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { SlackWebhookEvent } from '@/lib/types/events';
-import { createRawEvent, getIntegrationsByTeamId } from '@/lib/db/queries';
+import { createRawEvent, getIntegrationsByTeamId, updateIntegrationLastSync } from '@/lib/db/queries';
 import { decryptToken } from '@/lib/crypto';
 import { isContentExcluded } from '@/lib/filters';
 import { resolveSlackMessageEvent } from '@/lib/slack-events';
@@ -132,6 +132,7 @@ export async function POST(request: NextRequest) {
         },
       });
       eventIds.push(rawEvent.id);
+      await updateIntegrationLastSync(integration.id);
       triggerEventProcessing(integration.project_id, request);
     }
 

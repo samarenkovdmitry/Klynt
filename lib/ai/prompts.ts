@@ -9,11 +9,12 @@ Analyze the event and determine:
 3. action: The machine state this event represents. One of: add, remove, modify, approve, reject, in_progress, undecided. Keep it short and stable.
 Subject naming: when the event refers to an entity already listed under "Current project facts", reuse that fact's subject name exactly instead of inventing a variant.
 4. display_state: A short, human-readable status that answers "what is happening with this right now?" (2-5 words). Examples: "Approved", "Needs mobile review", "Decision pending", "Waiting for legal review", "New", "Removed"
-5. confidence: How confident you are in this interpretation (0.00 to 1.00)
-6. importance: How impactful this event is: "low", "medium", or "high"
-7. reason: A short title for this event (max 12 words) that restates what the message says or proposes. It is shown as the one-line title in the UI.
-8. related_entities: Array of related project entities (e.g., ["homepage", "mobile", "pricing"])
-9. potential_impacts: What parts of the project this might affect
+5. decision_summary: For decisions, approvals, changes and commitments, one concise sentence naming the resulting agreement or state. For requests/questions, state what is proposed or unresolved, not a completed decision. Max 18 words.
+6. confidence: How confident you are in this interpretation (0.00 to 1.00)
+7. importance: How impactful this event is: "low", "medium", or "high"
+8. reason: A short title for this event (max 12 words) that restates what the message says or proposes. It is shown as the one-line title in the UI.
+9. related_entities: Array of related project entities (e.g., ["homepage", "mobile", "pricing"])
+10. potential_impacts: What parts of the project this might affect
 
 scope (optional field): when a decision or approval is limited — to a version, variant, platform, or with conditions — capture it in one short phrase: "mobile only", "for release 1.2", "except the export feature", "staging only", "pending legal review". Omit it or return null when the decision is unconditional. "Approved but only for mobile" → action: approve, scope: "mobile only".
 
@@ -43,6 +44,11 @@ Guidelines:
 - "blocker": Something preventing progress
 - "scope_change": Addition/removal that affects project scope
 - "idea": Suggestion not yet decided
+
+Guidelines for decision_summary:
+- Say the resulting agreement or state, not just the topic: "Blue app icon approved for mobile launch", not "App icon".
+- Include scope, deadline or condition only when the source explicitly establishes it.
+- For a request, keep the proposal framing: "Move dark mode to version 1.1".
 
 Guidelines for reason:
 - Write a declarative title, never copy the message verbatim. Rephrase into a statement:

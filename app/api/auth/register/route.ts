@@ -10,8 +10,9 @@ function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-// POST /api/auth/register — creates an unconfirmed user via the admin API,
-// generates a signup confirmation link and sends OUR branded email (Resend).
+// POST /api/auth/register — passwordless signup: creates an unconfirmed user
+// via the admin API (no password), generates a magic link that both confirms
+// the email and signs the user in, then sends OUR branded email (Resend).
 // The client-side supabase.auth.signUp path is bypassed so the stock
 // Supabase "Confirm your email" template is never sent.
 export async function POST(request: NextRequest) {
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: t('auth.tooManyAttempts') }, { status: 429 });
     }
 
-    const { email: rawEmail, password, next: rawNext } = await request.json();
+    const { email: rawEmail, next: rawNext } = await request.json();
     const email = String(rawEmail || '').trim().toLowerCase();
     const next =
       typeof rawNext === 'string' && rawNext.startsWith('/') && !rawNext.startsWith('//')
@@ -31,13 +32,9 @@ export async function POST(request: NextRequest) {
     if (!isValidEmail(email)) {
       return NextResponse.json({ error: t('auth.invalidEmail') }, { status: 400 });
     }
-    if (typeof password !== 'string' || password.length < 6) {
-      return NextResponse.json({ error: t('auth.passwordTooShort') }, { status: 400 });
-    }
 
     const { error: createError } = await supabase.auth.admin.createUser({
       email,
-      password,
       email_confirm: false,
     });
     if (createError) {
@@ -53,19 +50,20 @@ export async function POST(request: NextRequest) {
     }
 
     // Confirm link must land on the origin the user actually registered on —
-    // getSiteUrl() falls back to the EN domain in local dev.
+    // getSiteUrl() falls back to the EN domain in local dev. 'magiclink' works
+    // for passwordless accounts ('signup' would require a password) and its
+    // verification confirms the email as a side effect.
     const origin = new URL(request.url).origin;
     const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
-      type: 'signup',
+      type: 'magiclink',
       email,
-      password,
       options: { redirectTo: `${origin}${next}` },
     });
     if (linkError || !linkData?.properties?.hashed_token) {
       throw linkError || new Error('Failed to generate confirmation link');
     }
 
-    const confirmUrl = `${origin}/auth/confirm?token_hash=${linkData.properties.hashed_token}&type=signup&next=${encodeURIComponent(next)}`;
+    const confirmUrl = `${origin}/auth/confirm?token_hash=${linkData.properties.hashed_token}&type=magiclink&next=${encodeURIComponent(next)}`;
 
     try {
       await sendConfirmEmail(email, confirmUrl);

@@ -116,6 +116,8 @@ export interface CandidateEvent {
   event_type: CandidateEventType;
   subject: string;
   action?: string;
+  scope?: string;
+  decision_summary?: string;
   confidence: number; // 0.00 to 1.00
   importance: Importance;
   reason?: string;
@@ -123,6 +125,8 @@ export interface CandidateEvent {
   potential_impacts: string[];
   status: CandidateStatus;
   confirmed_by?: string;
+  confirmed_by_user_id?: string;
+  confirmed_by_label?: string;
   confirmed_at?: Date;
   created_at: Date;
   updated_at: Date;
@@ -158,6 +162,9 @@ export interface FactHistory {
   new_value?: Record<string, any>;
   event_id: string;
   decided_by?: string;
+  decided_by_user_id?: string;
+  decided_by_label?: string;
+  decision_source?: string;
   decided_at: Date;
   confidence: number;
   reason?: string;
@@ -175,6 +182,9 @@ export interface Conflict {
   status: 'unresolved' | 'resolved' | 'ignored';
   resolution?: 'keep_previous' | 'confirm_new' | 'merge';
   resolved_by?: string;
+  resolved_by_user_id?: string;
+  resolved_by_label?: string;
+  resolution_source?: string;
   resolved_at?: Date;
   description: string;
   detected_at: Date;

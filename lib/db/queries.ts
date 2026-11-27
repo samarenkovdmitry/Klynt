@@ -204,12 +204,15 @@ export async function getCandidateEvent(eventId: string): Promise<CandidateEvent
 export async function updateCandidateEventStatus(
   eventId: string,
   status: CandidateEvent['status'],
-  confirmedBy?: string
+  confirmedBy?: { id: string; label?: string }
 ): Promise<void> {
   const updateData: any = { status };
   if (status === 'confirmed') {
     updateData.confirmed_at = new Date().toISOString();
-    if (confirmedBy) updateData.confirmed_by = confirmedBy;
+    if (confirmedBy) {
+      updateData.confirmed_by_user_id = confirmedBy.id;
+      updateData.confirmed_by_label = confirmedBy.label;
+    }
   }
 
   const { error } = await supabase

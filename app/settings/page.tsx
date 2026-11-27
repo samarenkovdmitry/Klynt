@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
 import TopNavigation from '@/components/TopNavigation';
 import ProjectSettingsNav from '@/components/ProjectSettingsNav';
 import Avatar from '@/components/Avatar';
@@ -52,6 +53,10 @@ export default function SettingsPage() {
   const [savingProject, setSavingProject] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [editProject, setEditProject] = useState({ name: '', description: '' });
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordMsg, setPasswordMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const router = useRouter();
 
@@ -62,6 +67,28 @@ export default function SettingsPage() {
   const roleLabel = (role: string) => {
     const label = t(`settings.role.${role}`);
     return label === `settings.role.${role}` ? capitalize(role) : label;
+  };
+
+  useEffect(() => {
+    createClient().auth.getUser().then(({ data }) => {
+      setUserEmail(data.user?.email || null);
+    });
+  }, []);
+
+  const handleSetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      setPasswordMsg({ ok: false, text: t('auth.passwordTooShort') });
+      return;
+    }
+    setPasswordSaving(true);
+    setPasswordMsg(null);
+    const { error } = await createClient().auth.updateUser({ password: newPassword });
+    setPasswordMsg(error
+      ? { ok: false, text: t('settings.passwordSaveFailed') }
+      : { ok: true, text: t('settings.passwordSaved') });
+    if (!error) setNewPassword('');
+    setPasswordSaving(false);
   };
 
   useEffect(() => {
@@ -475,6 +502,42 @@ export default function SettingsPage() {
               </form>
             </div>
           )}
+        </section>
+
+        <section className="mt-10">
+          <div className="mb-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('settings.account')}</h2>
+          </div>
+          <div className="rounded-2xl border border-line bg-white p-4">
+            {userEmail && <p className="text-sm text-ink">{userEmail}</p>}
+            <form onSubmit={handleSetPassword} className="mt-3 flex items-start gap-2">
+              <div className="flex-1">
+                <label htmlFor="new-password" className="text-sm font-medium text-ink">{t('settings.setPassword')}</label>
+                <input
+                  id="new-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder={t('settings.newPassword')}
+                  autoComplete="new-password"
+                  className="mt-1.5 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-ink-faint focus:outline-none"
+                />
+                {passwordMsg && (
+                  <p role="alert" className={`mt-1.5 text-xs ${passwordMsg.ok ? 'text-emerald-600' : 'text-red-600'}`}>
+                    {passwordMsg.text}
+                  </p>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={passwordSaving || !newPassword}
+                className="mt-6 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              >
+                {passwordSaving ? t('settings.saving') : t('settings.save')}
+              </button>
+            </form>
+            <p className="mt-2 text-xs text-ink-muted">{t('settings.passwordHint')}</p>
+          </div>
         </section>
 
         <section className="mt-10">

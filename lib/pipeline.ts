@@ -64,6 +64,7 @@ async function autoResolveOpenConflicts(
     .update({
       status: 'resolved',
       resolution: `Resolved by new evidence: ${reason}`,
+      resolution_source: 'evidence',
       resolved_at: new Date().toISOString(),
     })
     .in('id', ids);
@@ -99,7 +100,7 @@ async function threadContextFor(projectId: string, event: any) {
   return data?.length ? data : undefined;
 }
 
-// Apply one confirmed candidate event to project facts: detect conflicts,
+// Apply one confirmed candidate event to project facts: detect proposals,
 // update or create the fact, write history, auto-resolve open disputes.
 // Shared by the batch loop and the manual "confirm pending" path — a human
 // confirmation must land on exactly the same rules.
@@ -109,116 +110,145 @@ export async function applyCandidateToFacts(
   candidateEvent: { id: string; subject: string; action?: string; event_type: string; confidence: number },
   interpretation: AIInterpretation,
   projectFacts: any[],
+  actor?: { id: string; label?: string },
 ): Promise<{ factsCreated: number; factsUpdated: number; conflictsDetected: number; conflictsResolved: number }> {
   const out = { factsCreated: 0, factsUpdated: 0, conflictsDetected: 0, conflictsResolved: 0 };
-  const newState = interpretation.action || interpretation.event_type;
+  const newState = canonicalState(interpretation.action || interpretation.event_type);
   const displayState = interpretation.display_state;
   const scope = interpretation.scope;
+  const decisionSummary = interpretation.decision_summary || interpretation.reason;
+  const isProposal = interpretation.event_type === 'request';
   const eventTimestamp = new Date(rawEvent.timestamp).toISOString();
+  const decisionSource = actor ? 'klynt' : 'source';
 
   const existingFact = await findFactForSubject(projectId, interpretation.subject, 'design_component', projectFacts);
   if (existingFact) {
     await recordEntityAlias(projectId, existingFact.subject, interpretation.subject).catch(() => {});
-  }
-
-  if (existingFact) {
-    // Don't overwrite with older events
     const existingTimestamp = existingFact.last_updated_at ? new Date(existingFact.last_updated_at).toISOString() : null;
-
     if (existingTimestamp && new Date(eventTimestamp) <= new Date(existingTimestamp)) {
       console.log(`Skipping older event for ${interpretation.subject}: ${eventTimestamp} <= ${existingTimestamp}`);
-    } else {
-      // Detect conflicts
-      const conflicts = await detectConflicts(candidateEvent as any, existingFact);
-
-      // A retry after a mid-run crash can reach this point again for the
-      // same candidate — don't duplicate an already-open dispute.
-      const { data: alreadyOpen } = await supabase
-        .from('conflicts')
-        .select('previous_fact_id, conflict_type')
-        .eq('new_event_id', candidateEvent.id)
-        .eq('status', 'unresolved');
-      const have = new Set((alreadyOpen || []).map(c => `${c.previous_fact_id}:${c.conflict_type}`));
-
-      for (const conflict of conflicts) {
-        if (have.has(`${conflict.previous_fact_id}:${conflict.conflict_type}`)) continue;
-        await createConflict({
-          project_id: projectId,
-          ...conflict,
-        });
-        out.conflictsDetected++;
-      }
-
-      if (conflicts.length === 0) {
-        // Record history before updating
-        await createFactHistory({
-          fact_id: existingFact.id,
-          project_id: projectId,
-          previous_state: existingFact.current_state,
-          new_state: newState,
-          previous_value: existingFact.current_value,
-          event_id: candidateEvent.id,
-          decided_at: eventTimestamp,
-          confidence: interpretation.confidence,
-          reason: interpretation.reason,
-          evidence: [rawEvent.id],
-        });
-
-        // Update existing fact with source event timestamp
-        await updateProjectFact(existingFact.id, {
-          current_state: newState,
-          current_value: { ...(existingFact.current_value || {}), ...(displayState ? { display_state: displayState } : {}), ...(scope ? { scope } : {}) },
-          confidence: interpretation.confidence,
-          importance: interpretation.importance,
-          evidence_summary: interpretation.reason,
-          primary_event_id: candidateEvent.id,
-          last_updated_at: eventTimestamp,
-        });
-
-        out.factsUpdated++;
-        const idx = projectFacts.findIndex((f: any) => f.id === existingFact.id);
-        const refreshed = { ...existingFact, current_state: newState, evidence_summary: interpretation.reason };
-        if (idx >= 0) projectFacts[idx] = refreshed; else projectFacts.push(refreshed);
-      }
-      // else: a conflicting proposal does not overwrite the confirmed
-      // state — it waits in conflicts for human resolution.
-
-      // A newer confirmed event can itself answer a pending dispute:
-      // close open conflicts whose proposed action it now establishes,
-      // and — when it settled the subject without new conflicts — any
-      // dispute it resolves decisively.
-      out.conflictsResolved += await autoResolveOpenConflicts(
-        projectId, existingFact.id, existingFact.subject, candidateEvent.id,
-        interpretation.action || interpretation.event_type,
-        conflicts.length === 0,
-        interpretation.reason,
-      );
+      return out;
     }
+  }
+
+  const conflictInput = {
+    ...candidateEvent,
+    event_type: interpretation.event_type,
+    action: interpretation.action,
+    scope: interpretation.scope,
+    confidence: interpretation.confidence,
+  };
+  const conflicts = await detectConflicts(conflictInput as any, existingFact);
+
+  // A retry after a mid-run crash can reach this point again for the same
+  // candidate — don't duplicate an already-open dispute.
+  const { data: alreadyOpen } = await supabase
+    .from('conflicts')
+    .select('previous_fact_id, conflict_type')
+    .eq('new_event_id', candidateEvent.id)
+    .eq('status', 'unresolved');
+  const have = new Set((alreadyOpen || []).map(c => `${c.previous_fact_id}:${c.conflict_type}`));
+
+  for (const conflict of conflicts) {
+    if (have.has(`${conflict.previous_fact_id}:${conflict.conflict_type}`)) continue;
+    await createConflict({
+      project_id: projectId,
+      ...conflict,
+    });
+    out.conflictsDetected++;
+  }
+
+  // A request remains a proposal even at high confidence. It never mutates
+  // the established state directly; a later confirmed source event or a
+  // human resolution closes it.
+  if (isProposal) return out;
+
+  if (existingFact) {
+    const nextValue = {
+      ...(existingFact.current_value || {}),
+      ...(displayState ? { display_state: displayState } : {}),
+      ...(scope ? { scope } : {}),
+      ...(decisionSummary ? { decision_summary: decisionSummary } : {}),
+    };
+
+    await createFactHistory({
+      fact_id: existingFact.id,
+      project_id: projectId,
+      previous_state: existingFact.current_state,
+      new_state: newState,
+      previous_value: existingFact.current_value,
+      new_value: nextValue,
+      event_id: candidateEvent.id,
+      decided_by_user_id: actor?.id,
+      decided_by_label: actor?.label,
+      decision_source: decisionSource,
+      decided_at: eventTimestamp,
+      confidence: interpretation.confidence,
+      reason: decisionSummary,
+      evidence: [rawEvent.id],
+    });
+
+    await updateProjectFact(existingFact.id, {
+      current_state: newState,
+      current_value: nextValue,
+      confidence: interpretation.confidence,
+      importance: interpretation.importance,
+      evidence_summary: decisionSummary,
+      primary_event_id: candidateEvent.id,
+      last_updated_at: eventTimestamp,
+    });
+
+    out.factsUpdated++;
+    const idx = projectFacts.findIndex((f: any) => f.id === existingFact.id);
+    const refreshed = {
+      ...existingFact,
+      current_state: newState,
+      current_value: nextValue,
+      evidence_summary: decisionSummary,
+      last_updated_at: eventTimestamp,
+    };
+    if (idx >= 0) projectFacts[idx] = refreshed; else projectFacts.push(refreshed);
+
+    // New established evidence can answer an earlier request without asking
+    // anyone to repeat that decision in Klynt.
+    out.conflictsResolved += await autoResolveOpenConflicts(
+      projectId, existingFact.id, existingFact.subject, candidateEvent.id,
+      interpretation.action || interpretation.event_type,
+      true,
+      interpretation.reason,
+    );
   } else {
-    // Create new fact
+    const currentValue = {
+      ...(displayState ? { display_state: displayState } : {}),
+      ...(scope ? { scope } : {}),
+      ...(decisionSummary ? { decision_summary: decisionSummary } : {}),
+    };
     const newFact = await createProjectFact({
       project_id: projectId,
       subject: interpretation.subject,
       subject_type: 'design_component',
       fact_type: interpretation.event_type === 'decision' ? 'decision' : 'state',
       current_state: newState,
-      current_value: { ...(displayState ? { display_state: displayState } : {}), ...(scope ? { scope } : {}) },
+      current_value: currentValue,
       confidence: interpretation.confidence,
       importance: interpretation.importance,
-      evidence_summary: interpretation.reason,
+      evidence_summary: decisionSummary,
       primary_event_id: candidateEvent.id,
       last_updated_at: eventTimestamp,
     });
 
-    // Record initial history
     await createFactHistory({
       fact_id: newFact.id,
       project_id: projectId,
       new_state: newState,
+      new_value: currentValue,
       event_id: candidateEvent.id,
+      decided_by_user_id: actor?.id,
+      decided_by_label: actor?.label,
+      decision_source: decisionSource,
       decided_at: eventTimestamp,
       confidence: interpretation.confidence,
-      reason: interpretation.reason,
+      reason: decisionSummary,
       evidence: [rawEvent.id],
     });
 
@@ -287,6 +317,8 @@ export async function processProjectEvents(projectId: string, interpret = interp
           event_type: interpretation.event_type,
           subject: interpretation.subject,
           action: interpretation.action,
+          scope: interpretation.scope,
+          decision_summary: interpretation.decision_summary,
           confidence: interpretation.confidence,
           importance: interpretation.importance,
           reason: interpretation.reason,

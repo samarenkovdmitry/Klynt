@@ -72,6 +72,8 @@ export interface CandidateEvent {
   event_type: string;
   subject: string;
   action?: string;
+  scope?: string;
+  decision_summary?: string;
   confidence: number;
   importance: string;
   reason?: string;
@@ -79,6 +81,8 @@ export interface CandidateEvent {
   potential_impacts: string[];
   status: string;
   confirmed_by?: string;
+  confirmed_by_user_id?: string;
+  confirmed_by_label?: string;
   confirmed_at?: string;
   created_at: string;
   updated_at: string;
@@ -111,6 +115,9 @@ export interface FactHistory {
   new_value?: Record<string, any>;
   event_id: string;
   decided_by?: string;
+  decided_by_user_id?: string;
+  decided_by_label?: string;
+  decision_source?: string;
   decided_at: string;
   confidence: number;
   reason?: string;
@@ -128,6 +135,9 @@ export interface Conflict {
   status: string;
   resolution?: string;
   resolved_by?: string;
+  resolved_by_user_id?: string;
+  resolved_by_label?: string;
+  resolution_source?: string;
   resolved_at?: string;
   description: string;
   detected_at: string;

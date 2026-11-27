@@ -73,6 +73,9 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
           event_id: eventId,
           previous_state: fact.current_state,
           new_state: revertState,
+          decided_by_user_id: user.id,
+          decided_by_label: user.email,
+          decision_source: 'klynt',
           decided_at: new Date().toISOString(),
           confidence: 0.9,
           reason: 'Reverted after conflict unresolved',
@@ -87,6 +90,9 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       .update({
         status: 'unresolved',
         resolution: null,
+        resolution_source: null,
+        resolved_by_user_id: null,
+        resolved_by_label: null,
         resolved_at: null,
       })
       .eq('id', id)

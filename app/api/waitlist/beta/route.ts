@@ -113,11 +113,14 @@ export async function POST(req: Request) {
 
     const accessUrl = `${siteUrl}/auth/confirm?token_hash=${linkData.properties.hashed_token}&type=magiclink&next=/project`
 
-    // Signup succeeds even if the email fails — the account + demo exist
     try {
       await sendBetaAccessEmail(email, accessUrl)
     } catch (emailError) {
       console.error('[waitlist/beta] access email failed:', emailError)
+      return NextResponse.json(
+        { error: 'Could not send the sign-in email. Please try again.' },
+        { status: 502 }
+      )
     }
 
     return NextResponse.json({ ok: true })

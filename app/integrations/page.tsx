@@ -54,6 +54,7 @@ function PrivacyPanel({ projectId, integration, onChanged, defaultOpen = false }
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [busy, setBusy] = useState(false);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
   const keywords: string[] = integration.config?.excluded_keywords || [];
   const [value, setValue] = useState(keywords.join(', '));
 
@@ -63,7 +64,8 @@ function PrivacyPanel({ projectId, integration, onChanged, defaultOpen = false }
 
   const save = async () => {
     setBusy(true);
-    await fetch('/api/integrations', {
+    setSaveErr(null);
+    const res = await fetch('/api/integrations', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -72,6 +74,12 @@ function PrivacyPanel({ projectId, integration, onChanged, defaultOpen = false }
         excludedKeywords: value.split(',').map((k) => k.trim()).filter(Boolean),
       }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setSaveErr(data.error || t('integrations.saveFailed'));
+      setBusy(false);
+      return;
+    }
     track('integration_privacy_saved', { source: integration.source });
     await onChanged();
     setOpen(false);
@@ -101,6 +109,7 @@ function PrivacyPanel({ projectId, integration, onChanged, defaultOpen = false }
             placeholder={t('integrations.privacy.placeholder')}
             className="mt-3 w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink placeholder:text-ink-faint focus:outline-none"
           />
+          {saveErr && <p role="alert" className="mt-2 text-[11px] text-red-600">{saveErr}</p>}
           <div className="mt-3 flex items-center justify-between">
             <p className="text-[11px] text-ink-faint">{t('integrations.privacy.hint')}</p>
             <button
@@ -189,8 +198,10 @@ function FigmaWatchPanel({ projectId, integration, onChanged }: {
 
   const unwatch = async () => {
     setBusy(true);
-    await fetch(`/api/integrations/figma/watch?project_id=${projectId}`, { method: 'DELETE' });
-    await onChanged();
+    const res = await fetch(`/api/integrations/figma/watch?project_id=${projectId}`, { method: 'DELETE' });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) await onChanged();
+    else setMsg(data.error || t('integrations.saveFailed'));
     setBusy(false);
   };
 
@@ -262,9 +273,11 @@ function SlackChannelsPanel({ projectId, integration, onChanged }: {
 }) {
   const [channels, setChannels] = useState<{ id: string; name: string; is_private: boolean }[]>([]);
   const [selected, setSelected] = useState<string[]>(integration.config?.channel_ids || []);
+  const [importHistory, setImportHistory] = useState(Boolean(integration.config?.import_history));
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
 
   const load = async () => {
     const res = await fetch(`/api/integrations/slack/channels?project_id=${projectId}`);
@@ -290,12 +303,19 @@ function SlackChannelsPanel({ projectId, integration, onChanged }: {
 
   const save = async () => {
     setBusy(true);
-    await fetch('/api/integrations/slack/channels', {
+    setSaveErr(null);
+    const res = await fetch('/api/integrations/slack/channels', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ projectId, channelIds: selected }),
+      body: JSON.stringify({ projectId, channelIds: selected, importHistory }),
     });
-    track('slack_channels_saved', { count: selected.length });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setSaveErr(data.error || t('integrations.saveFailed'));
+      setBusy(false);
+      return;
+    }
+    track('slack_channels_saved', { count: selected.length, backfilled: data.backfilled || 0 });
     await onChanged();
     setBusy(false);
   };
@@ -334,10 +354,20 @@ function SlackChannelsPanel({ projectId, integration, onChanged }: {
               </label>
             ))}
           </div>
+          <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-xs text-ink hover:bg-white/60">
+            <input
+              type="checkbox"
+              checked={importHistory}
+              onChange={(e) => setImportHistory(e.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5 accent-[var(--accent)]"
+            />
+            <span>{t('integrations.slack.importHistory')}</span>
+          </label>
           <div className="mt-3 flex items-center justify-between">
             <p className="text-[11px] text-ink-faint">
               {t('integrations.slack.privateHint')}
             </p>
+            {saveErr && <p role="alert" className="mr-3 text-[11px] text-red-600">{saveErr}</p>}
             <button
               onClick={save}
               disabled={busy}
@@ -362,6 +392,7 @@ function LinearTeamsPanel({ projectId, integration, onChanged }: {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
 
   const load = async () => {
     const res = await fetch(`/api/integrations/linear/teams?project_id=${projectId}`);
@@ -387,14 +418,21 @@ function LinearTeamsPanel({ projectId, integration, onChanged }: {
 
   const save = async () => {
     setBusy(true);
+    setSaveErr(null);
     const teamNames = Object.fromEntries(
       teams.filter((t) => selected.includes(t.id)).map((t) => [t.id, t.name]),
     );
-    await fetch('/api/integrations/linear/teams', {
+    const res = await fetch('/api/integrations/linear/teams', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ projectId, teamIds: selected, teamNames }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setSaveErr(data.error || t('integrations.saveFailed'));
+      setBusy(false);
+      return;
+    }
     await onChanged();
     setBusy(false);
   };
@@ -439,6 +477,7 @@ function LinearTeamsPanel({ projectId, integration, onChanged }: {
             <p className="text-[11px] text-ink-faint">
               {t('integrations.linear.uncheckAll')}
             </p>
+            {saveErr && <p role="alert" className="mr-3 text-[11px] text-red-600">{saveErr}</p>}
             <button
               onClick={save}
               disabled={busy}

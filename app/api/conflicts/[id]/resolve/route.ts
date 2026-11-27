@@ -39,7 +39,12 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     if (decision === 'clarify' || decision === 'reopen') {
       const { data, error } = await supabase
         .from('conflicts')
-        .update({ resolution: decision === 'clarify' ? 'needs_clarification' : null })
+        .update({
+          resolution: decision === 'clarify' ? 'needs_clarification' : null,
+          resolution_source: decision === 'clarify' ? 'manual' : null,
+          resolved_by_user_id: decision === 'clarify' ? user.id : null,
+          resolved_by_label: decision === 'clarify' ? user.email : null,
+        })
         .eq('id', id)
         .eq('status', 'unresolved')
         .select()
@@ -69,6 +74,16 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         .limit(1)
         .maybeSingle();
       fact = data;
+    }
+
+    let proposedEvent: any = null;
+    if (conflict.new_event_id) {
+      const { data } = await supabase
+        .from('candidate_events')
+        .select('scope, decision_summary, reason')
+        .eq('id', conflict.new_event_id)
+        .maybeSingle();
+      proposedEvent = data;
     }
 
     let finalState = fact?.current_state;
@@ -113,11 +128,18 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         eventId = candidate?.id;
       }
 
+      const nextValue = {
+        ...(fact.current_value || {}),
+        ...(proposedEvent?.scope ? { scope: proposedEvent.scope } : {}),
+        ...(proposedEvent?.decision_summary ? { decision_summary: proposedEvent.decision_summary } : {}),
+      };
       await supabase
         .from('project_facts')
         .update({
           current_state: finalState,
+          current_value: nextValue,
           confidence: 0.9,
+          evidence_summary: proposedEvent?.decision_summary || proposedEvent?.reason || finalResolution,
           last_updated_at: new Date().toISOString(),
         })
         .eq('id', fact.id);
@@ -129,6 +151,59 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
           event_id: eventId,
           previous_state: fact.current_state,
           new_state: finalState,
+          new_value: {
+            ...(fact.current_value || {}),
+            ...(proposedEvent?.scope ? { scope: proposedEvent.scope } : {}),
+            ...(proposedEvent?.decision_summary ? { decision_summary: proposedEvent.decision_summary } : {}),
+          },
+          decided_by_user_id: user.id,
+          decided_by_label: user.email,
+          decision_source: 'klynt',
+          decided_at: new Date().toISOString(),
+          confidence: 0.9,
+          reason: finalResolution,
+          evidence: [],
+        });
+      }
+    } else if (decision === 'accept_new' && newState) {
+      // A proposal can be the first known statement about a subject: accepting
+      // it establishes the fact rather than silently losing the decision.
+      finalState = DECISION_STATE[newState] || newState;
+      finalResolution = resolution || `Accepted: ${finalState}`;
+      const { data: createdFact, error: factError } = await supabase
+        .from('project_facts')
+        .insert({
+          project_id: conflict.project_id,
+          subject: conflict.subject,
+          subject_type: 'design_component',
+          fact_type: 'decision',
+          current_state: finalState,
+          current_value: {
+            ...(proposedEvent?.scope ? { scope: proposedEvent.scope } : {}),
+            ...(proposedEvent?.decision_summary ? { decision_summary: proposedEvent.decision_summary } : {}),
+          },
+          confidence: 0.9,
+          importance: 'medium',
+          evidence_summary: proposedEvent?.decision_summary || finalResolution,
+          primary_event_id: conflict.new_event_id,
+          last_updated_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
+      if (factError) throw factError;
+      if (conflict.new_event_id) {
+        await supabase.from('fact_history').insert({
+          fact_id: createdFact.id,
+          project_id: conflict.project_id,
+          event_id: conflict.new_event_id,
+          new_state: finalState,
+          new_value: {
+            ...(proposedEvent?.scope ? { scope: proposedEvent.scope } : {}),
+            ...(proposedEvent?.decision_summary ? { decision_summary: proposedEvent.decision_summary } : {}),
+          },
+          decided_by_user_id: user.id,
+          decided_by_label: user.email,
+          decision_source: 'klynt',
           decided_at: new Date().toISOString(),
           confidence: 0.9,
           reason: finalResolution,
@@ -142,6 +217,9 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       .update({
         status: 'resolved',
         resolution: finalResolution,
+        resolution_source: 'manual',
+        resolved_by_user_id: user.id,
+        resolved_by_label: user.email,
         resolved_at: new Date().toISOString(),
       })
       .eq('id', id)

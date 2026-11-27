@@ -218,6 +218,49 @@ async function main() {
       'parent message included for telegram reply');
   }
 
+  // ── 9. Requests propose; a later source decision supersedes automatically
+  console.log('9) request waits as a proposal; later decision supersedes');
+  await wipe(projectId);
+  await emit(projectId, { id: 's9a', ts: '2026-03-01T10:00Z', content: 'Client approved dark mode for mobile.' });
+  await emit(projectId, { id: 's9b', ts: '2026-03-02T10:00Z', content: 'Anna asked to remove dark mode from mobile.' });
+  await processProjectEvents(projectId, interp([
+    ['approved', { event_type: 'decision', subject: 'Dark mode', action: 'approve' }],
+    ['asked to remove', { event_type: 'request', subject: 'Dark mode', action: 'remove' }],
+  ]));
+  {
+    const d = await db(projectId);
+    check(d.facts[0]?.current_state === 'approved', `request left established state intact (got ${d.facts[0]?.current_state})`);
+    check(d.conflicts[0]?.status === 'unresolved', `request opened an unresolved proposal (got ${d.conflicts[0]?.status})`);
+    check(d.history.length === 1, `request did not write fact history (got ${d.history.length})`);
+  }
+  await emit(projectId, { id: 's9c', ts: '2026-03-03T10:00Z', content: 'Client approved removing dark mode from mobile.' });
+  await processProjectEvents(projectId, interp([
+    ['approved removing', { event_type: 'decision', subject: 'Dark mode', action: 'remove' }],
+  ]));
+  {
+    const d = await db(projectId);
+    check(d.facts[0]?.current_state === 'removed', `new decision replaced approved state (got ${d.facts[0]?.current_state})`);
+    check(d.conflicts[0]?.status === 'resolved' && /new evidence/i.test(d.conflicts[0]?.resolution || ''),
+      `proposal closed by later evidence (status=${d.conflicts[0]?.status})`);
+    check(d.history.length === 2, `only established events wrote history (got ${d.history.length})`);
+  }
+
+  // ── 10. A request that only changes the scope still requires resolution
+  console.log('10) scoped request opens a proposal without mutating the fact');
+  await wipe(projectId);
+  await emit(projectId, { id: 's10a', ts: '2026-03-01T10:00Z', content: 'Dark mode approved for mobile only.' });
+  await emit(projectId, { id: 's10b', ts: '2026-03-02T10:00Z', content: 'Can we approve it for web only instead?' });
+  await processProjectEvents(projectId, interp([
+    ['approved for mobile', { event_type: 'approval', subject: 'Dark mode', action: 'approve', scope: 'mobile only' }],
+    ['web only instead', { event_type: 'request', subject: 'Dark mode', action: 'approve', scope: 'web only' }],
+  ]));
+  {
+    const d = await db(projectId);
+    check(d.facts[0]?.current_state === 'approved' && d.facts[0]?.current_value?.scope === 'mobile only',
+      `scoped request did not replace the agreement (scope=${d.facts[0]?.current_value?.scope})`);
+    check(d.conflicts[0]?.status === 'unresolved', 'scope-changing request is flagged');
+  }
+
   console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll scenario checks passed');
   process.exitCode = failures ? 1 : 0;
 }

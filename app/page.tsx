@@ -166,31 +166,33 @@ export default function LandingPage() {
             </p>
 
             <form onSubmit={handleSubmit} className="mx-auto mt-9 w-full max-w-lg text-left">
-              <div className="relative">
+              <div className="flex flex-col gap-3 sm:relative sm:block">
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t('landing.emailPlaceholder')}
                   required
-                  className="h-16 w-full rounded-2xl border-2 border-[var(--accent-link)] bg-white pl-6 pr-48 text-lg text-ink outline-none transition placeholder:text-ink-faint hover:border-[var(--accent-hover)] focus:border-[var(--accent-hover)]"
+                  className="h-14 w-full rounded-2xl border-2 border-[var(--accent-link)] bg-white px-5 text-base text-ink outline-none transition placeholder:text-ink-faint hover:border-[var(--accent-hover)] focus:border-[var(--accent-hover)] sm:h-16 sm:pl-6 sm:pr-48 sm:text-lg"
                 />
                 <button
                   type="submit"
                   disabled={status === 'loading'}
-                  className="absolute bottom-2 right-2 top-2 inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-6 text-base font-medium text-[var(--accent-fg)] transition duration-200 hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-12 items-center justify-center rounded-xl bg-[var(--accent)] px-6 text-base font-medium text-[var(--accent-fg)] transition duration-200 hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:absolute sm:bottom-2 sm:right-2 sm:top-2 sm:h-auto sm:rounded-lg"
                 >
                   {status === 'loading' ? t('landing.submitting') : t('landing.submit')}
                 </button>
               </div>
             </form>
 
-            {status === 'success' && (
-              <p className="mt-3 text-sm text-green-700">{message}</p>
-            )}
-            {status === 'error' && (
-              <p className="mt-3 text-sm text-red-600">{message}</p>
-            )}
+            <div aria-live="polite">
+              {status === 'success' && (
+                <p className="mt-3 text-sm text-green-700">{message}</p>
+              )}
+              {status === 'error' && (
+                <p role="alert" className="mt-3 text-sm text-red-600">{message}</p>
+              )}
+            </div>
 
             <p className="mt-5 text-sm text-ink-muted">
               {t('landing.ctaHint')}

@@ -26,7 +26,8 @@
     "seed:demo-projects": "node scripts/seed-demo-projects.js",
     "figma:refresh": "node scripts/refresh-figma-token.js",
     "dev:ru": "node scripts/dev-ru.js",
-    "test:scenarios": "tsx --env-file=.env.local scripts/scenario-pipeline.ts"
+    "test:scenarios": "tsx --env-file=.env.local scripts/scenario-pipeline.ts",
+    "test:rules": "tsx scripts/verify-conflict-rules.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.106.0",

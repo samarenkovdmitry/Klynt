@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getIntegration, getProject } from '@/lib/db/queries';
 import { supabase } from '@/lib/db/supabase';
 import { getSessionUser, unauthorizedResponse } from '@/lib/api-auth';
+import { backfillSlack } from '@/lib/backfill';
+import { triggerEventProcessing } from '@/lib/trigger-processing';
 import { decryptToken } from '@/lib/crypto';
 
 async function slackApi(method: string, token: string, params?: Record<string, string>) {
@@ -101,7 +103,11 @@ export async function POST(request: NextRequest) {
     if (!user) return unauthorizedResponse();
 
     const body = await request.json();
-    const { projectId, channelIds } = body as { projectId?: string; channelIds?: string[] };
+    const { projectId, channelIds, importHistory } = body as {
+      projectId?: string;
+      channelIds?: string[];
+      importHistory?: boolean;
+    };
 
     if (!projectId || !Array.isArray(channelIds)) {
       return NextResponse.json(
@@ -146,15 +152,27 @@ export async function POST(request: NextRequest) {
           channel_ids: channelIds,
           channel_names: channelNames,
           channels_updated_at: new Date().toISOString(),
+          ...(importHistory === true ? { import_history: true } : {}),
         },
       })
       .eq('id', integration.id);
 
     if (updateError) throw updateError;
 
+    let backfilled = 0;
+    if (importHistory === true) {
+      backfilled = await backfillSlack(projectId, token, {
+        ...integration.config,
+        channel_ids: channelIds,
+        import_history: true,
+      }).catch((e) => { console.error('Slack backfill failed:', e); return 0; });
+      if (backfilled > 0) triggerEventProcessing(projectId, request);
+    }
+
     return NextResponse.json({
       success: true,
       channelNames,
+      backfilled,
       ...(joinFailures.length ? { joinFailures } : {}),
     });
   } catch (err) {

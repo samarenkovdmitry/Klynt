@@ -318,7 +318,7 @@ export default function LandingPreview() {
                       <span className="text-[13px] font-medium text-ink-faint">{t('decisionAction.viewEvidence')}</span>
                       <span className="inline-flex items-center text-[13px] font-medium text-ink-faint">
                         {t('dashboard.notSure')}
-                        <span className="ml-1.5 flex items-center text-ink-faint opacity-60" aria-hidden="true"><RiInformationLine size={14} /></span>
+                        <span className="ml-1.5 flex items-center text-ink-faint" aria-hidden="true"><RiInformationLine size={14} /></span>
                       </span>
                     </div>
                   </div>
@@ -345,7 +345,7 @@ export default function LandingPreview() {
                       <span className="text-[13px] font-medium text-ink-faint">{t('decisionAction.viewEvidence')}</span>
                       <span className="inline-flex items-center text-[13px] font-medium text-ink-faint">
                         {t('dashboard.notSure')}
-                        <span className="ml-1.5 flex items-center text-ink-faint opacity-60" aria-hidden="true"><RiInformationLine size={14} /></span>
+                        <span className="ml-1.5 flex items-center text-ink-faint" aria-hidden="true"><RiInformationLine size={14} /></span>
                       </span>
                     </div>
                   </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import TopNavigation from '@/components/TopNavigation';
 import NewProjectModal from '@/components/NewProjectModal';
@@ -53,12 +53,27 @@ interface ProjectState {
     events: number;
     openConflicts: number;
     activeIntegrations: number;
+    pendingEvents?: number;
     deadLettered?: number;
   };
   currentState: any[];
   history: any[];
   conflicts: any[];
   recentEvents: any[];
+  updatesSinceRead: any[];
+  read: { lastReadAt: string | null; lastVisitedAt: string | null };
+  sources: {
+    id: string;
+    source: string;
+    status: string;
+    last_sync_at: string | null;
+    config?: {
+      channel_count?: number;
+      team_count?: number;
+      file_key?: string;
+      import_history?: boolean;
+    };
+  }[];
   whatChanged: any[];
 }
 
@@ -106,12 +121,12 @@ const PROPOSED_LABELS: Record<string, string> = {
 //             decision / disputed / out of scope)
 //   EVENT   — what happened (added / removed / scope changed / changed),
 //             shown next to the status, never instead of it.
-const SETTLED_STATES = new Set(['approved', 'approve', 'confirmed', 'in_progress', 'out_of_scope', 'reject', 'rejected', 'undecided']);
+const SETTLED_STATES = new Set(['approved', 'approve', 'confirmed', 'added', 'add', 'modified', 'modify', 'in_progress', 'out_of_scope', 'removed', 'remove', 'reject', 'rejected', 'undecided']);
 
 function settledStatus(s?: string): 'approved' | 'inProgress' | 'outOfScope' | 'needsDecision' {
-  if (s === 'approved' || s === 'approve' || s === 'confirmed') return 'approved';
+  if (s === 'approved' || s === 'approve' || s === 'confirmed' || s === 'added' || s === 'add' || s === 'modified' || s === 'modify') return 'approved';
   if (s === 'in_progress') return 'inProgress';
-  if (s === 'out_of_scope' || s === 'reject' || s === 'rejected') return 'outOfScope';
+  if (s === 'out_of_scope' || s === 'removed' || s === 'remove' || s === 'reject' || s === 'rejected') return 'outOfScope';
   return 'needsDecision'; // undecided and anything else unsettled
 }
 
@@ -225,7 +240,7 @@ export function ProjectSkeleton() {
         </section>
 
         {/* Current state */}
-        <section className="order-2 lg:order-3 lg:col-span-8 lg:col-start-1">
+        <section className="order-4 lg:col-span-8 lg:col-start-1">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <SkeletonCard className="h-[104px]" />
             <SkeletonCard className="hidden h-[104px] sm:block" />
@@ -279,7 +294,8 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   const [selectedFactId, setSelectedFactId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [creatingDemo, setCreatingDemo] = useState(false);
-  const [visitBaseline, setVisitBaseline] = useState<Record<string, string>>({});
+  const [actionError, setActionError] = useState<string | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
   const fetchData = useCallback(async (selectedPeriod: Period, projectId: string, optimistic = false) => {
     setLoading(true);
     try {
@@ -338,26 +354,58 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   }, [fetchData, slug]);
 
   useEffect(() => {
-    if (!selectedProjectId) return;
-    setVisitBaseline(prev => {
-      if (prev[selectedProjectId] !== undefined) return prev;
-      let last = '';
-      try {
-        const key = `klynt:lastVisit:${selectedProjectId}`;
-        last = localStorage.getItem(key) || '';
-        localStorage.setItem(key, new Date().toISOString());
-      } catch {}
-      return { ...prev, [selectedProjectId]: last };
-    });
-  }, [selectedProjectId]);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && selectedProjectId) {
+        fetchData(period, selectedProjectId, true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [fetchData, period, selectedProjectId]);
 
-  // Lock page scroll while the fact drawer is open — otherwise wheel events
-  // over the sheet scroll the page behind it and the fixed drawer "detaches".
+  // The sheet is a real modal: move focus into it, trap Tab, close on
+  // Escape and return focus to the card that opened it.
   useEffect(() => {
     if (!selectedFactId) return;
-    const prev = document.body.style.overflow;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+
+    const focusTimer = window.setTimeout(() => {
+      const target = drawerRef.current?.querySelector<HTMLElement>('[data-autofocus]') || drawerRef.current;
+      target?.focus();
+    }, 0);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSelectedFactId(null);
+        return;
+      }
+      if (event.key !== 'Tab' || !drawerRef.current) return;
+      const focusable = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter(el => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true');
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previousFocus?.focus();
+    };
   }, [selectedFactId]);
 
   const handleCreateDemo = async () => {
@@ -410,10 +458,10 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
         if (selectedProjectId) fetchData(period, selectedProjectId);
       } else {
         const data = await res.json();
-        setError(data.error || t('dashboard.resolveFailed'));
+        setActionError(data.error || t('dashboard.resolveFailed'));
       }
     } catch (err: any) {
-      setError(err.message);
+      setActionError(err.message);
     } finally {
       setResolving(null);
     }
@@ -427,10 +475,10 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
         if (selectedProjectId) fetchData(period, selectedProjectId);
       } else {
         const data = await res.json();
-        setError(data.error || t('dashboard.resolveFailed'));
+        setActionError(data.error || t('dashboard.resolveFailed'));
       }
     } catch (err: any) {
-      setError(err.message);
+      setActionError(err.message);
     } finally {
       setResolving(null);
     }
@@ -446,10 +494,34 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
         if (selectedProjectId) fetchData(period, selectedProjectId);
       } else {
         const data = await res.json();
-        setError(data.error || t('dashboard.undoFailed'));
+        setActionError(data.error || t('dashboard.undoFailed'));
       }
     } catch (err: any) {
-      setError(err.message);
+      setActionError(err.message);
+    } finally {
+      setResolving(null);
+    }
+  };
+
+  const markUpdatesRead = async () => {
+    if (!selectedProjectId || !latestUpdateAt) return;
+    setResolving('mark-read');
+    setActionError(null);
+    try {
+      const res = await fetch('/api/project/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectId: selectedProjectId, through: latestUpdateAt }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || t('dashboard.resolveFailed'));
+      setState(prev => prev ? {
+        ...prev,
+        updatesSinceRead: [],
+        read: { ...prev.read, lastReadAt: data.lastReadAt },
+      } : prev);
+    } catch (err: any) {
+      setActionError(err.message || t('dashboard.resolveFailed'));
     } finally {
       setResolving(null);
     }
@@ -575,12 +647,16 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   const stateCounts: Record<StatusKey, number> = { approved: 0, inProgress: 0, needsDecision: 0, disputed: 0, outOfScope: 0 };
   for (const f of state.currentState) stateCounts[factStatus.get(f.id)!]++;
 
-  const baseline = selectedProjectId ? visitBaseline[selectedProjectId] : undefined;
-  const newSinceVisit = baseline
-    ? state.whatChanged.filter((e: any) => new Date(e.source_timestamp || e.created_at).getTime() > new Date(baseline).getTime())
-    : state.whatChanged;
-  const changesSinceVisit = baseline ? newSinceVisit.length : 0;
+  const baseline = state.read?.lastReadAt || null;
+  const newSinceVisit = state.updatesSinceRead || [];
+  const changesSinceVisit = newSinceVisit.length;
   const latestEvents = newSinceVisit.slice(0, 5);
+  const latestUpdateAt = newSinceVisit[0]?.source_timestamp || newSinceVisit[0]?.created_at || null;
+  const activeSources = (state.sources || []).filter((source: any) => source.status === 'active');
+  const latestSourceCheck = activeSources
+    .map((source: any) => source.last_sync_at)
+    .filter(Boolean)
+    .sort((a: string, b: string) => new Date(b).getTime() - new Date(a).getTime())[0];
 
   const getPreviousState = (factId: string) => {
     const factHistory = state.history
@@ -603,6 +679,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   const displayDates = expanded ? sortedDates : sortedDates.slice(0, 2);
   const hiddenCount = state.whatChanged.length - displayDates.reduce((sum, d) => sum + groupedEvents[d].length, 0);
   const selectedProject = projects.find(p => p.id === selectedProjectId);
+  const isSampleProject = Boolean(selectedProject?.is_demo || selectedProject?.name?.startsWith('Sample ·'));
 
   const selectedFact = selectedFactId ? state.currentState.find((f: any) => f.id === selectedFactId) : null;
   const selectedHistory = selectedFact
@@ -619,7 +696,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   const groupedWhy = selectedFact
     ? [...selectedHistory].reverse().reduce((acc: any[], h: any) => {
         const last = acc[acc.length - 1];
-        if (last && last.reason === h.reason && last.source === h.source && last.author === h.author) {
+        if (last && last.reason === h.reason && last.source === h.source && last.author === h.author && last.decision_source === h.decision_source && last.decided_by_label === h.decided_by_label) {
           last.occurrences.push(h);
           return acc;
         }
@@ -666,23 +743,38 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
             <div className="flex items-center gap-3">
               <h1 className="text-[26px] font-bold tracking-tight text-ink">
                 {selectedProject?.name || 'Project'}
-                {(selectedProject?.is_demo || selectedProject?.name?.startsWith('Sample ·')) && (
+                {isSampleProject && (
                   <sup className="relative -top-2.5 ml-2.5 text-[11px] font-medium tracking-normal text-ink-faint">Sample</sup>
                 )}
               </h1>
             </div>
+            {isSampleProject && (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex min-h-9 items-center rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              >
+                {t('dashboard.setupProject')}
+              </button>
+            )}
           </div>
-          {(selectedProject?.description || lastUpdated) && (
-            <div className="mt-1 flex items-baseline justify-between gap-4">
+          {isSampleProject && (
+            <p className="mt-2 max-w-2xl text-sm text-ink-muted">{t('dashboard.sampleNotice')}</p>
+          )}
+          {(selectedProject?.description || lastUpdated || activeSources.length > 0) && (
+            <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               {selectedProject?.description && (
-                <p className="min-w-0 text-[15px] text-ink-secondary">{selectedProject.description}</p>
+                <p className="min-w-0 flex-1 text-[15px] text-ink-secondary">{selectedProject.description}</p>
               )}
-              {lastUpdated && (
-                <span
-                  className="ml-auto flex-shrink-0 text-xs text-ink-faint"
-                  title={new Date(lastUpdated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                >
-                  {t('dashboard.updated')} {formatRelative(lastUpdated)}
+              {(lastUpdated || activeSources.length > 0 || (state.stats.pendingEvents || 0) > 0) && (
+                <span className="ml-auto flex-shrink-0 text-xs text-ink-faint">
+                  {lastUpdated && <>{t('dashboard.updated')} {formatRelative(lastUpdated)}</>}
+                  {latestSourceCheck && (
+                    <>{lastUpdated ? ' · ' : ''}{t('dashboard.sourcesChecked')} {formatRelative(latestSourceCheck)}</>
+                  )}
+                  {(state.stats.pendingEvents || 0) > 0 && (
+                    <>{(lastUpdated || latestSourceCheck) ? ' · ' : ''}{t('dashboard.processingEvents', { count: state.stats.pendingEvents || 0 })}</>
+                  )}
                   {changesSinceVisit > 0 && (
                     <span className="ml-1.5 text-[var(--accent-link)]">· {changesSinceVisit} {t('dashboard.sinceLastVisit')}</span>
                   )}
@@ -730,9 +822,24 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
           </header>
 
           {/* Latest */}
-          <section className="order-4 lg:col-span-8 lg:col-start-1">
-              <SectionHeader title={baseline ? t('dashboard.newSinceVisit') : t('dashboard.latest')} />
-              {state.whatChanged.length > 0 ? (
+          <section className="order-2 lg:col-span-8 lg:col-start-1">
+              <SectionHeader
+                title={baseline ? t('dashboard.newSinceVisit') : t('dashboard.latest')}
+                right={newSinceVisit.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={markUpdatesRead}
+                    disabled={resolving === 'mark-read'}
+                    className="text-sm font-medium text-[var(--accent-link)] hover:underline disabled:opacity-50"
+                  >
+                    {t('dashboard.markRead')}
+                  </button>
+                ) : null}
+              />
+              {actionError && (
+                <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</p>
+              )}
+              {(newSinceVisit.length > 0 || state.currentState.length === 0 || baseline) ? (
                 newSinceVisit.length === 0 ? (
                 <p className="text-sm text-ink-faint">{t('dashboard.nothingNew')}</p>
                 ) : (
@@ -793,7 +900,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
             </section>
 
             {/* Current state — aggregate meta lives in the project header */}
-            <section className="order-2 lg:order-3 lg:col-span-8 lg:col-start-1">
+            <section className="order-4 lg:col-span-8 lg:col-start-1">
               {state.currentState.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-white p-8 text-center">
                   <RiLinksLine size={40} className="text-line" />
@@ -842,10 +949,12 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                     // approved cards already carry "Approved by X · ago" — don't repeat the time in the footer
                     const showUpdated = Boolean(fact.last_updated_at) && !(isApproved && approvalEntry);
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={fact.id}
                         onClick={hasHistory ? () => setSelectedFactId(fact.id) : undefined}
-                        className={`group relative flex w-[74%] max-w-[300px] flex-shrink-0 snap-start flex-col rounded-xl border border-line bg-white px-4 py-3 transition sm:w-auto sm:max-w-none ${hasHistory ? 'cursor-pointer hover:border-line-strong' : ''}`}
+                        disabled={!hasHistory}
+                        className={`group relative flex w-[74%] max-w-[300px] flex-shrink-0 snap-start flex-col rounded-xl border border-line bg-white px-4 py-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 sm:w-auto sm:max-w-none ${hasHistory ? 'cursor-pointer hover:border-line-strong' : 'cursor-default'}`}
                       >
                         <p className="text-[15px] font-semibold leading-snug text-ink">{capitalize(fact.subject)}</p>
                         {relatedConflict ? (
@@ -881,6 +990,11 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                             )}
                           </p>
                         )}
+                        {(fact.current_value?.decision_summary || fact.evidence_summary) && (
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-[1.45] text-ink-muted">
+                            {fact.current_value?.decision_summary || fact.evidence_summary}
+                          </p>
+                        )}
                         {(lastActor || lastSource || fact.last_updated_at) && (
                           <div className="mt-auto flex items-center gap-1.5 pt-2.5 text-[11px] text-ink-faint">
                             <span className="flex min-w-0 items-center gap-1">
@@ -896,7 +1010,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                             {showUpdated && <span className="ml-auto flex-shrink-0">{formatRelative(fact.last_updated_at!)}</span>}
                           </div>
                         )}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -1082,18 +1196,19 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                           {conflict.description}
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          {actions.acceptKey && relatedFact ? (
-                            <button
-                              onClick={() => resolveConflict(conflict.id, 'accept_new', conflict.proposedEvent.action)}
-                              disabled={resolving === conflict.id}
-                              className="inline-flex min-h-9 max-w-full items-center justify-center rounded-lg border border-transparent bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
-                            >
-                              {t(actions.acceptKey, { subject: conflict.subject })}
-                            </button>
-                          ) : relatedFact && (
+                          {relatedFact && (
                             <button onClick={() => setSelectedFactId(relatedFact.id)}
                               className="inline-flex min-h-9 max-w-full items-center justify-center rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]">
                               {t('decisionAction.review')}
+                            </button>
+                          )}
+                          {actions.acceptKey && (
+                            <button
+                              onClick={() => resolveConflict(conflict.id, 'accept_new', conflict.proposedEvent.action)}
+                              disabled={resolving === conflict.id}
+                              className={`inline-flex min-h-9 max-w-full items-center justify-center rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${relatedFact ? 'border border-line text-ink-secondary enabled:hover:border-transparent enabled:hover:bg-fill' : 'border border-transparent bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'}`}
+                            >
+                              {t(actions.acceptKey, { subject: conflict.subject })}
                             </button>
                           )}
                           {actions.keepKey && relatedFact && <button
@@ -1105,12 +1220,6 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                           </button>}
                         </div>
                         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1" onClick={(e) => e.stopPropagation()}>
-                          {relatedFact && actions.acceptKey && (
-                            <button onClick={() => setSelectedFactId(relatedFact.id)}
-                              className="text-[13px] font-medium text-ink-faint underline-offset-2 transition-colors hover:text-ink-secondary hover:underline">
-                              {t('decisionAction.viewEvidence')}
-                            </button>
-                          )}
                           {conflict.resolution === 'needs_clarification' ? (
                             <>
                               <span className="inline-flex items-center gap-1 text-[13px] font-medium text-amber-700">
@@ -1162,20 +1271,22 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
         </div>
 
         {selectedFact && <div className="fixed inset-0 z-40 bg-black/20 transition-opacity duration-300" onClick={() => setSelectedFactId(null)} />}
-        {/* Clip container keeps the off-canvas sheet from extending page scroll */}
+        {selectedFact && (
         <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
         <div
-          className={`pointer-events-auto absolute inset-x-2 bottom-2 max-h-[85vh] overflow-y-auto overscroll-y-none rounded-2xl bg-white p-6 shadow-2xl transition-transform duration-300 ease-out lg:left-auto lg:top-2 lg:right-2 lg:bottom-2 lg:max-h-none lg:w-full lg:max-w-md ${
-            selectedFact ? 'translate-y-0 lg:translate-x-0' : 'translate-y-full lg:translate-x-full lg:translate-y-0'
-          }`}
-          aria-hidden={!selectedFact}
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fact-drawer-title"
+          tabIndex={-1}
+          className="pointer-events-auto absolute inset-x-2 bottom-2 max-h-[85vh] overflow-y-auto overscroll-y-none rounded-2xl bg-white p-6 shadow-2xl outline-none transition-transform duration-300 ease-out lg:left-auto lg:top-2 lg:right-2 lg:bottom-2 lg:max-h-none lg:w-full lg:max-w-md translate-y-0 lg:translate-x-0"
         >
           <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line-strong lg:hidden" />
           {selectedFact && selectedMeta && (
             <>
               <div className="mb-6 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-lg font-semibold text-ink">{capitalize(selectedFact.subject)}</h2>
+                  <h2 id="fact-drawer-title" className="text-lg font-semibold text-ink">{capitalize(selectedFact.subject)}</h2>
                   <div className="mt-2">
                     <span className={`inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_COLORS[selectedStatus].pill}`}>
                       {selectedStatus === 'approved' && <RiCheckLine size={11} className="mr-0.5 -mt-px text-emerald-600" />}
@@ -1209,7 +1320,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                     </p>
                   )}
                 </div>
-                <button onClick={() => setSelectedFactId(null)} aria-label={t('auth.close')}
+                <button data-autofocus onClick={() => setSelectedFactId(null)} aria-label={t('auth.close')}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-faint transition hover:bg-fill hover:text-ink-secondary">
                   <RiCloseLine size={20} />
                 </button>
@@ -1255,9 +1366,11 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                               <span className="flex items-center gap-1">{label}</span>
                             );
                           })()}
-                          {group.author && !isRawExternalId(group.author) && (
+                          {group.decision_source === 'klynt' && group.decided_by_label ? (
+                            <span>Klynt · {group.decided_by_label}</span>
+                          ) : group.author && !isRawExternalId(group.author) ? (
                             <span>{group.author}</span>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     ))}
@@ -1362,8 +1475,10 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
           )}
         </div>
         </div>
+        )}
 
       </main>
+      <NewProjectModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
   );
 }
