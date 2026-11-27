@@ -311,7 +311,7 @@ export default function LandingPreview() {
                         {t('decisionAction.excludeScope')}
                       </span>
                       <span className="inline-flex min-h-9 max-w-full items-center justify-center rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-ink-secondary">
-                        {t('decisionAction.keepCurrent')}
+                        {t('decisionAction.keepCurrent', { subject: t('preview.card4.subject') })}
                       </span>
                     </div>
                     <div className="mt-2.5 flex items-center gap-x-4">
@@ -338,7 +338,7 @@ export default function LandingPreview() {
                         {t('decisionAction.includeScope')}
                       </span>
                       <span className="inline-flex min-h-9 max-w-full items-center justify-center rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-ink-secondary">
-                        {t('decisionAction.keepCurrent')}
+                        {t('decisionAction.keepCurrent', { subject: t('preview.card2.subject') })}
                       </span>
                     </div>
                     <div className="mt-2.5 flex items-center gap-x-4">
