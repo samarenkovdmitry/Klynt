@@ -26,6 +26,7 @@ export async function GET(request: NextRequest, { params }: { params: { token: s
     .from('projects')
     .select('name')
     .eq('id', invite.project_id)
+    .is('deleted_at', null)
     .single();
 
   return NextResponse.json({
@@ -91,6 +92,7 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
     .from('projects')
     .select('slug, name')
     .eq('id', invite.project_id)
+    .is('deleted_at', null)
     .single();
 
   return NextResponse.json({ accepted: true, slug: project?.slug, projectName: project?.name });

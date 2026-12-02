@@ -30,13 +30,13 @@ export function FloatingInput({
     <div className="relative">
       <label
         htmlFor={id}
-        className={`absolute left-5 transition-all duration-200 pointer-events-none ${
+        className={`absolute left-4 transition-all duration-200 pointer-events-none ${
           isFloating
-            ? 'top-2.5 -translate-y-0 text-xs'
-            : 'top-1/2 -translate-y-1/2 text-base'
+            ? 'top-2 -translate-y-0 text-xs'
+            : 'top-1/2 -translate-y-1/2 text-[15px]'
         } ${
           focused
-            ? 'text-[var(--accent-link)]'
+            ? 'text-ink'
             : isFloating
               ? 'text-ink-muted'
               : 'text-ink-faint'
@@ -55,8 +55,8 @@ export function FloatingInput({
         required={required}
         autoComplete={autoComplete}
         placeholder=" "
-        className={`w-full rounded-lg border border-line bg-field px-5 pt-7 pb-2 text-ink transition placeholder:text-transparent outline-none focus:border-[var(--accent-link)] focus:shadow-[inset_0_0_0_1px_var(--accent-link)] focus:bg-white ${
-          size === 'lg' ? 'text-lg' : 'text-base'
+        className={`w-full rounded-lg border border-line bg-white px-4 pt-6 pb-2.5 text-ink transition placeholder:text-transparent outline-none focus:border-ink ${
+          size === 'lg' ? 'text-base' : 'text-[15px]'
         }`}
       />
     </div>

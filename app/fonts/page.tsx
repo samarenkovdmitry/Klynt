@@ -18,25 +18,25 @@ const FONTS = [
     id: 'general-sans',
     name: 'General Sans',
     note: 'Fontshare · neutral grotesque, similar to Inter/SF',
-    fontFamily: "'General Sans', var(--font-instrument), sans-serif",
+    fontFamily: "'General Sans', var(--font-switzer), sans-serif",
   },
   {
     id: 'instrument-sans',
     name: 'Instrument Sans (current)',
     note: 'Google Fonts · current brand font',
-    fontFamily: 'var(--font-instrument)',
+    fontFamily: 'var(--font-switzer)',
   },
   {
     id: 'sora',
     name: 'Sora',
     note: 'Google Fonts · geometric, tech-forward',
-    fontFamily: "'Sora', var(--font-instrument), sans-serif",
+    fontFamily: "'Sora', var(--font-switzer), sans-serif",
   },
   {
     id: 'familjen',
     name: 'Familjen Grotesk',
     note: 'Google Fonts · previous brand font',
-    fontFamily: "'Familjen Grotesk', var(--font-instrument), sans-serif",
+    fontFamily: "'Familjen Grotesk', var(--font-switzer), sans-serif",
   },
 ];
 
@@ -44,7 +44,7 @@ function FactCard({ label, pillStyle, subject, context, changes, ago, approved }
   label: string; pillStyle: string; subject: string; context?: string; changes?: number; ago?: string; approved?: boolean;
 }) {
   return (
-    <div className="flex flex-col rounded-xl border border-line bg-white px-4 py-3">
+    <div className="flex flex-col rounded-panel border border-line bg-white px-4 py-3">
       <p className="text-[15px] font-semibold leading-snug text-ink">{subject}</p>
       <span className={`mt-1.5 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${pillStyle}`}>
         {approved && <RiCheckLine size={11} />}
@@ -69,10 +69,10 @@ function Specimen() {
           Klynt watches Figma, Slack, Telegram and docs, then tells you what changed, what's approved and what still needs a decision.
         </p>
         <div className="mt-6 flex max-w-md items-center gap-2">
-          <div className="flex-1 rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink-faint">
+          <div className="flex-1 rounded-panel border border-line bg-white px-4 py-3 text-sm text-ink-faint">
             you@studio.com
           </div>
-          <div className="rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-medium text-[var(--accent-fg)]">
+          <div className="rounded-lg bg-[var(--accent)] px-5 py-3 text-sm font-medium text-[var(--accent-fg)]">
             Join waitlist
           </div>
         </div>
@@ -81,7 +81,7 @@ function Specimen() {
       {/* Dashboard chunk */}
       <div>
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Dashboard</p>
-        <div className="rounded-2xl border border-line bg-fill-soft p-5">
+        <div className="rounded-card border border-line bg-fill-soft p-5">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-ink">Lunar mobile</h1>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
@@ -115,7 +115,7 @@ function Specimen() {
             />
           </div>
 
-          <div className="mt-4 rounded-xl border border-line bg-white p-3.5">
+          <div className="mt-4 rounded-panel border border-line bg-white p-3.5">
             <p className="mb-2 text-[13px] font-semibold text-ink-secondary">1 decision needs you</p>
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-semibold tabular-nums text-line-strong">01</span>
@@ -233,7 +233,7 @@ export default function FontsPage() {
             <h2 className="text-xl font-semibold text-ink">Full dashboard · General Sans</h2>
             <p className="text-[13px] text-ink-faint">Complete screen, not fragments</p>
           </div>
-          <div style={{ fontFamily: "'General Sans', var(--font-instrument), sans-serif" }}>
+          <div style={{ fontFamily: "'General Sans', var(--font-switzer), sans-serif" }}>
             <LandingPreview />
           </div>
         </section>
@@ -244,7 +244,7 @@ export default function FontsPage() {
             <h2 className="text-xl font-semibold text-ink">Full dashboard · Instrument Sans</h2>
             <p className="text-[13px] text-ink-faint">Complete screen, not fragments</p>
           </div>
-          <div style={{ fontFamily: 'var(--font-instrument)' }}>
+          <div style={{ fontFamily: 'var(--font-switzer)' }}>
             <LandingPreview />
           </div>
         </section>

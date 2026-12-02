@@ -1,11 +1,12 @@
 import type { Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Instrument_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { rootMetadata } from "@/lib/seo";
 import RouteProgress from "@/components/RouteProgress";
+import Toaster from "@/components/Toaster";
 
 export const metadata = rootMetadata();
 
@@ -14,10 +15,15 @@ export const viewport: Viewport = {
   themeColor: "#FFFFFF",
 };
 
-const instrument = Instrument_Sans({
-  subsets: ["latin"],
-  variable: "--font-instrument",
-  weight: ["400", "500", "600", "700"],
+const switzer = localFont({
+  src: [
+    { path: "./_fonts/switzer-400.woff2", weight: "400", style: "normal" },
+    { path: "./_fonts/switzer-400i.woff2", weight: "400", style: "italic" },
+    { path: "./_fonts/switzer-500.woff2", weight: "500", style: "normal" },
+    { path: "./_fonts/switzer-600.woff2", weight: "600", style: "normal" },
+    { path: "./_fonts/switzer-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-switzer",
 });
 
 
@@ -30,11 +36,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${instrument.variable} ${instrument.className} ${GeistMono.variable} antialiased bg-white`}
+      className={`${switzer.variable} ${switzer.className} ${GeistMono.variable} antialiased bg-white`}
     >
       <body className="flex min-h-screen flex-col bg-white">
         <RouteProgress />
         <div className="flex flex-1 flex-col">{children}</div>
+        <Toaster />
         <Analytics />
         <SpeedInsights />
       </body>

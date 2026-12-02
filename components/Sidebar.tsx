@@ -93,7 +93,7 @@ export default function Sidebar({ projects, selectedProjectId, activeItem, onPro
       {userMenuOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setUserMenuOpen(false)} />
-          <div className="absolute bottom-full left-0 right-0 z-50 mb-1.5 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-lg">
+          <div className="absolute bottom-full left-0 right-0 z-50 mb-1.5 overflow-hidden rounded-panel bg-white py-1 shadow-float">
             <Link
               href={pageHref('/settings')}
               onClick={() => { setUserMenuOpen(false); onNavigate?.(); }}
@@ -114,7 +114,7 @@ export default function Sidebar({ projects, selectedProjectId, activeItem, onPro
       )}
       <button
         onClick={() => setUserMenuOpen(v => !v)}
-        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors ${userMenuOpen ? 'bg-fill' : 'bg-fill-soft hover:bg-fill'}`}
+        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${userMenuOpen ? 'bg-fill' : 'bg-fill-soft hover:bg-fill'}`}
       >
         <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center overflow-hidden rounded-full">
           <Avatar name={userEmail} email={userEmail} className="text-[10px]" />
@@ -213,7 +213,7 @@ export default function Sidebar({ projects, selectedProjectId, activeItem, onPro
           className="flex w-full items-center gap-2 border-b border-line bg-app-bg px-4 py-2.5"
         >
           <Link href={pageHref('/project')} onClick={() => setMobileMenuOpen(false)} className="flex-shrink-0">
-            <img src="/klynt_logo_woodmark.svg" alt="Klynt" className="h-6 w-6" />
+            <img src="/klynt-mark.png" alt="Klynt" className="h-6 w-6" />
           </Link>
           <button
             onClick={() => setMobileMenuOpen(v => !v)}
@@ -233,14 +233,14 @@ export default function Sidebar({ projects, selectedProjectId, activeItem, onPro
           </button>
           <div className="ml-auto flex items-center">
             {loading && (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-[#061C2F]" />
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
             )}
           </div>
         </header>
 
         {/* Mobile dropdown menu */}
         <div
-          className={`absolute left-3 right-3 top-full z-10 mt-1 rounded-xl border border-line bg-white px-4 py-4 shadow-lg transition-all duration-200 ease-out ${
+          className={`absolute left-3 right-3 top-full z-10 mt-1 rounded-panel bg-white px-4 py-4 shadow-float transition-all duration-200 ease-out ${
             mobileMenuOpen
               ? 'translate-y-0 opacity-100'
               : '-translate-y-2 opacity-0 pointer-events-none'
@@ -301,7 +301,7 @@ export default function Sidebar({ projects, selectedProjectId, activeItem, onPro
         {/* Mobile menu overlay */}
         {mobileMenuOpen && (
           <div
-            className="absolute left-0 right-0 top-full z-0 h-screen bg-black/20"
+            className="share-backdrop-enter absolute left-0 right-0 top-full z-0 h-screen bg-black/30"
             onClick={() => setMobileMenuOpen(false)}
           />
         )}

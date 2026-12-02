@@ -51,12 +51,29 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const user = await getSessionUser();
     if (!user) return unauthorizedResponse();
 
+    const body = await request.json();
+
+    // Undo path — the row is invisible to getProject once soft-deleted, so
+    // restore goes straight to the owner-scoped row.
+    if (body?.restore) {
+      const { data, error } = await supabase
+        .from('projects')
+        .update({ deleted_at: null })
+        .eq('id', id)
+        .eq('owner_id', user.id)
+        .not('deleted_at', 'is', null)
+        .select()
+        .single();
+      if (error) throw error;
+      if (!data) return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+      return NextResponse.json({ project: data });
+    }
+
     const project = await getProject(id, user.id);
     if (!project) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
-    const body = await request.json();
     const { name, description } = body;
 
     const { data, error } = await supabase
@@ -91,9 +108,10 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
 
     const { error } = await supabase
       .from('projects')
-      .delete()
+      .update({ deleted_at: new Date().toISOString() })
       .eq('id', id)
-      .eq('owner_id', user.id);
+      .eq('owner_id', user.id)
+      .is('deleted_at', null);
 
     if (error) throw error;
 

@@ -12,9 +12,6 @@ function isValidEmail(value: string) {
 export async function POST(request: NextRequest) {
   try {
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-    if (!(await checkRateLimit(`magic-link:${ip}`, 5, 60_000))) {
-      return NextResponse.json({ error: t('auth.tooManyAttempts') }, { status: 429 });
-    }
 
     const { email: rawEmail, next: rawNext } = await request.json();
     const email = String(rawEmail || '').trim().toLowerCase();
@@ -23,11 +20,18 @@ export async function POST(request: NextRequest) {
         ? rawNext
         : '/project';
 
+    // Independent checks run in parallel — the SMTP send below is already
+    // the slowest part of this route.
+    const [allowed, existing] = await Promise.all([
+      checkRateLimit(`magic-link:${ip}`, 5, 60_000),
+      isValidEmail(email) ? findAuthUserByEmail(email) : Promise.resolve(null),
+    ]);
+    if (!allowed) {
+      return NextResponse.json({ error: t('auth.tooManyAttempts') }, { status: 429 });
+    }
     if (!isValidEmail(email)) {
       return NextResponse.json({ error: t('auth.invalidEmail') }, { status: 400 });
     }
-
-    const existing = await findAuthUserByEmail(email);
     if (!existing) {
       return NextResponse.json({ error: t('auth.noAccountFound') }, { status: 404 });
     }
