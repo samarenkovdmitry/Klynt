@@ -72,32 +72,35 @@ export async function POST(req: Request) {
       )
     }
 
-    // Record the signup (idempotent)
-    const { error: insertError } = await supabase.from('beta_signups').insert({
-      email,
-      status: 'invited',
-    })
-    if (insertError && insertError.code !== '23505') {
-      throw new Error(insertError.message)
+    // Record the signup (idempotent) and create the account in parallel —
+    // neither depends on the other.
+    const [insertResult, userId] = await Promise.all([
+      supabase.from('beta_signups').insert({ email, status: 'invited' }),
+      findOrCreateUser(email),
+    ])
+    if (insertResult.error && insertResult.error.code !== '23505') {
+      throw new Error(insertResult.error.message)
     }
 
-    // Create the account and seed the sample project
-    const userId = await findOrCreateUser(email)
-
-    try {
-      const { data: existingDemo } = await supabase
-        .from('projects')
-        .select('id')
-        .eq('owner_id', userId)
-        .eq('is_demo', true)
-        .limit(1)
-        .maybeSingle()
-      if (!existingDemo) {
-        await createDemoProject(userId)
+    // Seed the sample project and generate/send the sign-in email
+    // concurrently — the email is the only failure worth surfacing.
+    const seedDemo = (async () => {
+      try {
+        const { data: existingDemo } = await supabase
+          .from('projects')
+          .select('id')
+          .eq('owner_id', userId)
+          .eq('is_demo', true)
+          .is('deleted_at', null)
+          .limit(1)
+          .maybeSingle()
+        if (!existingDemo) {
+          await createDemoProject(userId)
+        }
+      } catch (demoError) {
+        console.error('[waitlist/beta] demo seed failed:', demoError)
       }
-    } catch (demoError) {
-      console.error('[waitlist/beta] demo seed failed:', demoError)
-    }
+    })()
 
     // One-click sign-in link — keep it on the origin the request came to,
     // getSiteUrl() falls back to the EN domain in local dev.
@@ -108,18 +111,24 @@ export async function POST(req: Request) {
       options: { redirectTo: `${siteUrl}/project` },
     })
     if (linkError || !linkData?.properties?.hashed_token) {
+      await seedDemo
       throw linkError || new Error('Failed to generate sign-in link')
     }
 
     const accessUrl = `${siteUrl}/auth/confirm?token_hash=${linkData.properties.hashed_token}&type=magiclink&next=/project`
 
-    // Signup succeeds even if the email fails — the account + demo exist
     try {
       await sendBetaAccessEmail(email, accessUrl)
     } catch (emailError) {
       console.error('[waitlist/beta] access email failed:', emailError)
+      await seedDemo
+      return NextResponse.json(
+        { error: 'Could not send the sign-in email. Please try again.' },
+        { status: 502 }
+      )
     }
 
+    await seedDemo
     return NextResponse.json({ ok: true })
   } catch (error) {
     const message =

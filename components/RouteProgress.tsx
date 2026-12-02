@@ -55,10 +55,10 @@ function RouteProgressBar() {
 
   return (
     <div className="pointer-events-none fixed left-0 right-0 top-0 z-[60]">
-      <div className="h-0.5 w-full overflow-hidden">
+      <div className="h-0.5 w-full overflow-hidden bg-ink/[0.06]">
         <div
-          className="h-full rounded-full bg-[linear-gradient(90deg,var(--accent)_0%,#2FA37A_55%,#4FB3A0_100%)]"
-          style={{ width: '40%', animation: 'klynt-progress 1.2s ease-in-out infinite' }}
+          className="h-full w-2/5 rounded-full bg-ink/80"
+          style={{ animation: 'klynt-progress 1.1s ease-in-out infinite' }}
         />
       </div>
       <style jsx>{`

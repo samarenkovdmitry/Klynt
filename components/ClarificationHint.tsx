@@ -24,7 +24,7 @@ export default function ClarificationHint({ id, align = 'right' }: { id: string;
     >
       <button type="button" aria-label={t('decisionAction.clarificationInfo')} aria-describedby={id}
         onClick={() => setOpen(true)}
-        className="ml-0.5 flex h-7 w-5 items-center justify-center rounded-md text-ink-faint opacity-60 transition hover:text-ink-secondary hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
+        className="ml-0.5 flex h-8 w-8 items-center justify-center rounded-md text-ink-faint transition hover:text-ink-secondary hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
         <RiInformationLine size={14} aria-hidden="true" />
       </button>
       <span id={id} role="tooltip"

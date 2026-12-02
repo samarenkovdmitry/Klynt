@@ -91,6 +91,7 @@ export async function processSharedBotUpdate(update: TgUpdate): Promise<string |
           .from('projects')
           .select('name')
           .eq('id', integration.project_id)
+          .is('deleted_at', null)
           .maybeSingle();
         await telegramApi(token, 'sendMessage', {
           chat_id: message.chat.id,

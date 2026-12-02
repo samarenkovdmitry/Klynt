@@ -1,0 +1,96 @@
+.page {
+  min-height: 100vh;
+  background: #fff;
+  padding: 48px 0 96px;
+  color: var(--ink, #1a1f2b);
+}
+
+.header {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.header p { font-size: 13px; color: var(--ink-faint, #8a8f9c); }
+
+.variant {
+  max-width: 1200px;
+  margin: 56px auto 0;
+  padding: 0 24px;
+}
+
+.variantHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.variantHead h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.variantHead .tag { font-size: 13px; color: var(--ink-faint, #8a8f9c); }
+
+.swatches { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-faint, #8a8f9c); font-variant-numeric: tabular-nums; }
+.swatch i { display: block; width: 16px; height: 16px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+
+.stage {
+  position: relative;
+  height: 460px;
+  border-top: 1px solid #eceef1;
+  border-bottom: 1px solid #eceef1;
+  overflow: hidden;
+}
+
+.edgeL, .edgeR { position: absolute; top: 0; bottom: 0; width: max(0px, calc((100% - 640px) / 2)); }
+.edgeL { left: 0; }
+.edgeR { right: 0; }
+.edgeL svg, .edgeR svg { position: absolute; top: 0; width: 430px; max-width: none; height: auto; }
+.edgeL svg { right: -60px; }
+.edgeR svg { left: -60px; }
+
+.content {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0;
+}
+.content .flag { width: 108px; height: auto; margin-bottom: 26px; }
+.content h3 {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+.content p {
+  margin-top: 14px;
+  max-width: 420px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-secondary, #565d6b);
+}
+.content .btn {
+  margin-top: 24px;
+  border: 0;
+  border-radius: 10px;
+  background: #24282f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 11px 20px;
+}
+
+@media (max-width: 900px) {
+  .stage { height: 400px; }
+  .edgeL, .edgeR { width: 150px; }
+  .edgeL svg, .edgeR svg { width: 240px; }
+  .edgeL svg { right: -40px; }
+  .edgeR svg { left: -40px; }
+  .swatches { width: 100%; margin-left: 0; }
+}

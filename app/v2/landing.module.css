@@ -1,0 +1,84 @@
+.landing { background: white; }
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 620px;
+  padding: 104px 24px 120px;
+}
+
+.heroContent { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; text-align: center; }
+.heroTitle { font-size: clamp(36px, 4vw, 56px); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; }
+.edgeComposition { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.edgeLeft, .edgeRight { position: absolute; width: max(0px, calc((100% - 680px) / 2)); height: 1080px; overflow: hidden; }
+.edgeLeft { top: 80px; left: 0; }
+.edgeRight { top: 20px; right: 0; }
+.edgeLeft svg, .edgeRight svg { position: absolute; width: 620px; max-width: none; height: auto; }
+.edgeLeft svg { right: -80px; }
+.edgeRight svg { left: -80px; }
+
+.heroFloatL, .heroFloatR { position: absolute; z-index: 1; display: flex; align-items: center; pointer-events: none; }
+.heroFloatL { left: 84px; top: 300px; }
+.heroFloatR { right: 84px; top: 384px; }
+.floatAvatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 2px 10px rgba(21, 26, 35, .1); position: relative; z-index: 1; flex-shrink: 0; }
+.floatPill { display: flex; align-items: center; gap: 7px; background: #fff; border-radius: 999px; padding: 9px 16px; box-shadow: 0 4px 16px rgba(21, 26, 35, .09); font-size: 13px; white-space: nowrap; }
+.heroFloatL .floatPill { margin-left: -44px; padding-left: 54px; }
+.heroFloatR .floatPill { margin-right: -44px; padding-right: 54px; }
+.floatLabel { color: #6e746f; }
+.floatStatus { font-weight: 500; color: #151a23; }
+
+@media (max-width: 1150px) {
+  .heroFloatL, .heroFloatR { display: none; }
+}
+
+.resolvedLayers { display: block; width: 144px; height: 95px; margin: 0 auto 32px; }
+.ctaTitle { font-size: clamp(30px, 3.4vw, 42px); font-weight: 600; line-height: 1.12; letter-spacing: -.03em; }
+.footerArtwork { position: relative; z-index: 2; height: clamp(180px, 20vw, 320px); overflow: hidden; margin-top: 48px; pointer-events: none; }
+.footerArtwork > svg { position: absolute; width: max(1100px, 110%); max-width: none; height: auto; left: 50%; top: 0; transform: translateX(-50%); }
+.footerResolve { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; transform: translateX(-12%); }
+.resolveAvatars { display: flex; position: relative; z-index: 1; }
+.resolveAvatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 2px 10px rgba(21, 26, 35, .12); flex-shrink: 0; }
+.resolveAvatar:last-child { margin-left: -12px; }
+.resolvePill { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 8px 8px 8px 54px; box-shadow: 0 4px 16px rgba(21, 26, 35, .09); font-size: 13px; white-space: nowrap; margin-left: -44px; }
+.resolveStatus { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: #065f46; background: #d1fae5; border-radius: 999px; padding: 3px 9px; }
+
+@media (min-width: 1700px) {
+  .edgeLeft svg, .edgeRight svg { width: 720px; }
+  .edgeLeft, .edgeRight { height: 1230px; }
+}
+
+@media (max-width: 900px) {
+  .hero { padding: 72px 24px 170px; min-height: 0; }
+  .hero { overflow: hidden; }
+  .edgeLeft, .edgeRight { top: auto; bottom: 0; width: 220px; height: 190px; }
+  .edgeRight { bottom: -40px; }
+  .edgeLeft svg, .edgeRight svg { width: 340px; top: -45px; }
+  .edgeLeft svg { right: -40px; }
+  .edgeRight svg { left: -40px; }
+}
+
+@media (max-width: 768px) {
+  .footerResolve { display: none; }
+}
+
+@media (max-width: 600px) {
+  .hero { padding: 64px 24px 150px; min-height: 0; }
+  .heroTitle { font-size: clamp(29px, 7.5vw, 40px); }
+  .edgeLeft, .edgeRight { width: 145px; height: 145px; }
+  .edgeLeft svg, .edgeRight svg { width: 280px; }
+  .resolvedLayers { width: 108px; height: 72px; margin-bottom: 24px; }
+  .footerArtwork { margin-top: 20px; }
+}
+
+.storyZone { position: relative; }
+.trail { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.trail i { position: absolute; display: block; }
+.t1 { left: 7vw;   top: 60px;  width: 64px; height: 64px; background: #a9c8da; }
+.t2 { right: 9vw;  top: 190px; width: 56px; height: 56px; background: #f0eaec; }
+.t3 { left: 12vw;  top: 380px; width: 44px; height: 44px; background: #3b1523; }
+.t4 { right: 11vw; top: 1030px; width: 56px; height: 56px; background: #a9c8da; }
+.t5 { left: 9vw;   top: 1180px; width: 36px; height: 36px; background: #3b1523; }
+
+@media (max-width: 900px) {
+  .trail { display: none; }
+}

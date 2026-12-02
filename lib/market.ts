@@ -28,5 +28,9 @@ export function isConnectorEnabled(source: string): boolean {
 }
 
 export function logoSrc(): string {
-  return '/Klynt_logo.svg';
+  return '/klynt-logo.png';
+}
+
+export function logoMarkSrc(): string {
+  return '/klynt-mark.png';
 }

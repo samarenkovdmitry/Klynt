@@ -58,13 +58,40 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Preserve the previous read marker before recording this visit. Opening
+    // a page is not proof that the updates were read, so only the visit
+    // timestamp is updated here.
+    let readState: { last_read_at?: string | null; last_visited_at?: string | null } | null = null;
+    try {
+      const { data } = await supabase
+        .from('project_user_state')
+        .select('last_read_at, last_visited_at')
+        .eq('project_id', projectId)
+        .eq('user_id', user.id)
+        .maybeSingle();
+      readState = data;
+      const { error: visitError } = await supabase
+        .from('project_user_state')
+        .upsert({
+          project_id: projectId,
+          user_id: user.id,
+          last_visited_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'project_id,user_id' });
+      if (visitError) console.warn('Could not update project visit state:', visitError.message);
+    } catch (e) {
+      console.warn('Project read state unavailable:', e);
+    }
+
     // Phase 1: all independent queries in parallel
     const [
       { count: factsCount },
       { count: eventsCount },
       { count: conflictsCount },
       { count: integrationsCount },
+      { count: pendingEventsCount },
       { count: deadLetteredCount },
+      { data: integrations, error: integrationsError },
       facts,
       conflicts,
       { data: history, error: historyError },
@@ -75,11 +102,17 @@ export async function GET(request: NextRequest) {
       supabase.from('candidate_events').select('*', { count: 'exact', head: true }).eq('project_id', projectId),
       supabase.from('conflicts').select('*', { count: 'exact', head: true }).eq('project_id', projectId).eq('status', 'unresolved'),
       supabase.from('integrations').select('*', { count: 'exact', head: true }).eq('project_id', projectId).eq('status', 'active'),
+      supabase.from('raw_events').select('*', { count: 'exact', head: true }).eq('project_id', projectId).is('processed_at', null),
       // Dead-lettered: marked processed after MAX attempts, never produced a candidate.
       supabase.from('raw_events').select('*', { count: 'exact', head: true })
         .eq('project_id', projectId)
         .not('processed_at', 'is', null)
         .filter('metadata->>processing_attempts', 'gte', '5'),
+      supabase
+        .from('integrations')
+        .select('id, source, status, last_sync_at, config')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: true }),
       listProjectFacts(projectId),
       getProjectConflicts(projectId),
       supabase
@@ -98,9 +131,10 @@ export async function GET(request: NextRequest) {
         .select('id, timestamp, source, author_id, content, metadata')
         .eq('project_id', projectId)
         .order('timestamp', { ascending: false })
-        .limit(10),
+        .limit(30),
     ]);
 
+    if (integrationsError) throw integrationsError;
     if (historyError) throw historyError;
     if (rawError) throw rawError;
     if (allRawError) throw allRawError;
@@ -207,6 +241,7 @@ export async function GET(request: NextRequest) {
         const channel = metadata.channel_id || metadata.channel;
         return `https://app.slack.com/client/${metadata.team_id}/${channel}/${metadata.message_id}`;
       }
+      if (source === 'linear' && metadata.url) return metadata.url;
       return null;
     }
 
@@ -274,13 +309,43 @@ export async function GET(request: NextRequest) {
         return [r.id, { source: r.source, author: metadata?.author?.name || r.author_id }];
       }));
 
-      recentEvents = (recentCandidates || []).map(e => ({
-        ...e,
-        source_timestamp: recentTimestamps.get(e.raw_event_id),
-        source: recentSources.get(e.raw_event_id)?.source,
-        author: recentSources.get(e.raw_event_id)?.author,
-      })).sort((a, b) => new Date(b.source_timestamp || b.created_at).getTime() - new Date(a.source_timestamp || a.created_at).getTime());
+      const recentDetails = new Map(allRawEvents.map(r => {
+        const metadata = typeof r.metadata === 'string' ? JSON.parse(r.metadata) : r.metadata;
+        return [r.id, { content: r.content, metadata }];
+      }));
+
+      recentEvents = (recentCandidates || []).map(e => {
+        const raw = recentDetails.get(e.raw_event_id);
+        return {
+          ...e,
+          source_timestamp: recentTimestamps.get(e.raw_event_id),
+          source: recentSources.get(e.raw_event_id)?.source,
+          author: recentSources.get(e.raw_event_id)?.author,
+          content: raw?.content,
+          source_url: buildSourceUrl(recentSources.get(e.raw_event_id)?.source || null, raw?.metadata),
+        };
+      }).sort((a, b) => new Date(b.source_timestamp || b.created_at).getTime() - new Date(a.source_timestamp || a.created_at).getTime());
     }
+
+    const lastReadAt = readState?.last_read_at || null;
+    const lastReadMs = lastReadAt ? new Date(lastReadAt).getTime() : null;
+    const updatesSinceRead = recentEvents.filter((e: any) => {
+      if (!lastReadMs) return true;
+      const time = new Date(e.source_timestamp || e.created_at).getTime();
+      return time > lastReadMs;
+    });
+    const sources = (integrations || []).map((integration: any) => ({
+      id: integration.id,
+      source: integration.source,
+      status: integration.status,
+      last_sync_at: integration.last_sync_at,
+      config: {
+        channel_count: Array.isArray(integration.config?.channel_ids) ? integration.config.channel_ids.length : undefined,
+        team_count: Array.isArray(integration.config?.team_ids) ? integration.config.team_ids.length : undefined,
+        file_key: integration.config?.file_key,
+        import_history: integration.config?.import_history === true,
+      },
+    }));
 
     return NextResponse.json({
       projectId,
@@ -291,12 +356,19 @@ export async function GET(request: NextRequest) {
         events: eventsCount ?? 0,
         openConflicts: conflictsCount ?? 0,
         activeIntegrations: integrationsCount ?? 0,
+        pendingEvents: pendingEventsCount ?? 0,
         deadLettered: deadLetteredCount ?? 0,
       },
       currentState: facts,
       history: enrichedHistory,
       conflicts: enrichedConflicts || [],
       recentEvents: recentEvents || [],
+      updatesSinceRead,
+      read: {
+        lastReadAt,
+        lastVisitedAt: readState?.last_visited_at || null,
+      },
+      sources,
       whatChanged: whatChanged || [],
     });
 

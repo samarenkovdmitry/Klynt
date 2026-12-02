@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FigmaWebhookEvent, EventType } from '@/lib/types/events';
-import { createRawEvent, getIntegrationsByFileKey } from '@/lib/db/queries';
+import { createRawEvent, getIntegrationsByFileKey, updateIntegrationLastSync } from '@/lib/db/queries';
 import { triggerEventProcessing } from '@/lib/trigger-processing';
 import { isContentExcluded } from '@/lib/filters';
 
@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
         metadata: { ...body, ...(extractAuthor(body) ? { author: extractAuthor(body) } : {}) },
       });
       eventIds.push(rawEvent.id);
+      await updateIntegrationLastSync(integration.id);
       triggerEventProcessing(integration.project_id, request);
     }
 

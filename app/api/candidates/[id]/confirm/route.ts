@@ -40,11 +40,11 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         reason: candidate.reason || '',
         related_entities: candidate.related_entities || [],
         potential_impacts: candidate.potential_impacts || [],
-      }, projectFacts);
+      }, projectFacts, { id: user.id, label: user.email });
     }
 
     // Applied first: a failure above leaves the candidate pending and retryable.
-    await updateCandidateEventStatus(candidate.id, 'confirmed', user.id);
+    await updateCandidateEventStatus(candidate.id, 'confirmed', { id: user.id, label: user.email });
     return NextResponse.json({ success: true, applied });
   } catch (error) {
     console.error('Error confirming candidate:', error);

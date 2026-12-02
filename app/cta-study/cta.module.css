@@ -1,0 +1,28 @@
+.study { min-height: 100vh; background: #f4f4f2; color: #151a23; padding: 0 28px 56px; }
+.header { max-width: 1440px; margin: auto; height: 82px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500; }
+.header span:last-child { color: #74796f; font-weight: 400; }
+.grid { max-width: 1440px; margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.treatment { background: white; border: 1px solid #e5e6e1; }
+.treatmentInfo { margin: 0 5.5%; padding: 24px 0 0; border-bottom: 1px solid #eceee8; display: flex; align-items: baseline; gap: 16px; }
+.treatmentInfo > span { font-size: 10px; color: #858a7f; min-width: 20px; }
+.treatmentInfo h2 { font-size: 20px; letter-spacing: -.035em; font-weight: 500; }
+.treatmentInfo p { margin-left: auto; color: #74796f; font-size: 11px; max-width: 340px; text-align: right; }
+.canvas { min-height: 430px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px 44px; }
+.emblem { width: 150px; height: auto; margin-bottom: 30px; }
+.copy { text-align: center; max-width: 430px; }
+.copy h3 { font-size: 25px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
+.copy > p { margin: 14px auto 0; font-size: 14px; line-height: 1.6; color: #4f5652; max-width: 380px; }
+.form { margin: 24px auto 0; max-width: 340px; height: 52px; border: 1px solid #e7e9e6; border-radius: 12px; background: white; display: flex; align-items: center; padding: 0 6px 0 18px; }
+.placeholder { flex: 1; text-align: left; font-size: 14px; color: #6e746f; }
+.button { height: 40px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 9px; background: #eff1ee; color: #6e746f; font-size: 14px; }
+.hint { display: block; margin-top: 14px; font-size: 12px; color: #636a66; }
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .study { padding: 0 12px 34px; }
+  .treatmentInfo { display: block; }
+  .treatmentInfo p { margin: 8px 0 14px; text-align: left; }
+  .canvas { min-height: 0; padding: 32px 16px 36px; }
+  .emblem { width: 130px; }
+}

@@ -1,11 +1,11 @@
-import { buildEmailLogoHtml } from "@/lib/email-brand";
+import { buildEmailLogoHtml, EMAIL_COLORS, EMAIL_HEAD } from "@/lib/email-brand";
 import { getSiteUrl } from "@/lib/site";
 
 function escapeHtml(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function buildInviteContent(projectName: string, inviterName: string | null, acceptUrl: string) {
+export function buildInviteContent(projectName: string, inviterName: string | null, acceptUrl: string) {
   const siteUrl = getSiteUrl();
   const logoHtml = buildEmailLogoHtml(siteUrl);
   const safeName = escapeHtml(projectName);
@@ -33,26 +33,26 @@ function buildInviteContent(projectName: string, inviterName: string | null, acc
   ].join("\n");
 
   const html = `<!DOCTYPE html>
-<html lang="en">
-  <body style="margin:0;padding:0;background:#F5F4EF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1B17;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F5F4EF;padding:32px 16px;">
+<html lang="en">${EMAIL_HEAD}
+  <body bgcolor="${EMAIL_COLORS.bg}" style="margin:0;padding:0;background:${EMAIL_COLORS.bg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${EMAIL_COLORS.ink};">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="${EMAIL_COLORS.bg}" style="background:${EMAIL_COLORS.bg};padding:32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#FFFFFF;border:1px solid rgba(28,27,23,0.08);border-radius:20px;padding:32px 28px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#FFFFFF" style="max-width:560px;background:#FFFFFF;border:1px solid rgba(21,26,35,0.07);border-radius:20px;padding:32px 28px;">
             <tr>
-              <td style="padding-bottom:24px;">
+              <td style="padding-bottom:20px;">
                 ${logoHtml}
               </td>
             </tr>
             <tr>
-              <td style="font-size:16px;line-height:1.7;color:#1C1B17;">
+              <td style="font-size:16px;line-height:1.7;color:${EMAIL_COLORS.ink};">
                 <p style="margin:0 0 16px;">${lines.greeting}</p>
                 <p style="margin:0 0 16px;">${lines.inviter} to join <strong>${safeName}</strong> on Klynt.</p>
                 <p style="margin:0 0 24px;">${lines.body}</p>
                 <p style="margin:0 0 24px;">
-                  <a href="${acceptUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#0F3D2E;color:#FFE79A;text-decoration:none;font-weight:600;padding:12px 28px;border-radius:999px;">${lines.button}</a>
+                  <a href="${acceptUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:${EMAIL_COLORS.ink};color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:12px;font-size:15px;font-weight:500;">${lines.button}</a>
                 </p>
-                <p style="margin:0;font-size:13px;color:#8C887D;">${lines.fallback} ${acceptUrl}</p>
+                <p style="margin:0;font-size:13px;color:${EMAIL_COLORS.inkMuted};">${lines.fallback} <a href="${acceptUrl}" style="color:${EMAIL_COLORS.ink};">${acceptUrl}</a></p>
               </td>
             </tr>
           </table>

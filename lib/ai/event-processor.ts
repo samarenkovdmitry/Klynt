@@ -19,6 +19,7 @@ export interface ConflictEventInput {
   action?: string;
   subject: string;
   confidence: number;
+  scope?: string;
 }
 
 export interface AIInterpretation {
@@ -26,6 +27,7 @@ export interface AIInterpretation {
   subject: string;
   action?: string;
   display_state?: string;
+  decision_summary?: string;
   scope?: string;
   confidence: number;
   importance: Importance;
@@ -51,6 +53,7 @@ function normalizeInterpretation(raw: any): AIInterpretation {
     subject: raw.subject || 'unknown',
     action: raw.action,
     display_state: raw.display_state,
+    decision_summary: raw.decision_summary,
     scope: raw.scope,
     confidence: Math.min(Math.max(raw.confidence, 0), 1),
     importance: raw.importance || 'medium',
@@ -249,59 +252,52 @@ export async function detectConflicts(
 ): Promise<any[]> {
   const conflicts: any[] = [];
 
-  if (!existingFact) return conflicts;
-
-  // Skip conflicts for non-state-changing events
+  // Discussion-like events are context, not proposals that need resolution.
   if (newEvent.event_type === 'discussion' || newEvent.event_type === 'question' || newEvent.event_type === 'idea') {
     return conflicts;
   }
 
-  // If state is the same, no conflict
-  if (canonicalState(newEvent.action || newEvent.event_type) === canonicalState(existingFact.current_state)) return conflicts;
-
   const newAction = canonicalState(newEvent.action || newEvent.event_type);
-  const currentState = canonicalState(existingFact.current_state);
+  const currentState = existingFact ? canonicalState(existingFact.current_state) : null;
+  const normScope = (value?: string | null) => (value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const scopeChanged = Boolean(
+    newEvent.scope &&
+    existingFact &&
+    normScope(newEvent.scope) !== normScope(existingFact.current_value?.scope)
+  );
 
-  // Define normal state flows that are not conflicts. An approved state is
-  // precious: only an established event (decision/approval/change) transitions
-  // it quietly — a request or idea stays a flagged proposal.
-  const nonConflictingFlows: Record<string, string[]> = {
-    'modified': ['approved', 'review', 'in progress'],
-    'in progress': ['approved', 'review', 'modified'],
-    'undecided': ['modified', 'removed', 'added', 'approved', 'in progress'],
-    'added': ['modified', 'approved', 'review', 'in progress'],
-    'removed': ['added'],
-    'approved': ['in progress', 'modified'],
-  };
-
-  const established = !['request', 'idea', 'question', 'discussion'].includes(newEvent.event_type);
-  if (nonConflictingFlows[currentState]?.includes(newAction) &&
-      (currentState !== 'approved' || established)) {
-    return conflicts;
-  }
-
-  // Strong conflicts: removing or rejecting something already approved/confirmed
-  if (currentState === 'approved' && newAction === 'removed') {
-    conflicts.push({
-      subject: newEvent.subject,
-      conflict_type: 'contradiction',
-      previous_fact_id: existingFact.id,
-      new_event_id: newEvent.id,
-      description: `Previously "${existingFact.current_state}" but now "${newAction}". This contradicts an earlier decision.`,
-    });
-    return conflicts;
-  }
-
-  // State change conflicts: any other significant state change with high confidence
-  if (newEvent.confidence > 0.7) {
+  // Requests and suggestions are proposals regardless of interpretation
+  // confidence. They must never overwrite an established fact directly;
+  // they surface as an open question until a later source decision or a
+  // human resolves them.
+  if (newEvent.event_type === 'request') {
+    if (!existingFact) {
+      conflicts.push({
+        subject: newEvent.subject,
+        conflict_type: 'state_change',
+        previous_fact_id: null,
+        new_event_id: newEvent.id,
+        description: `Request suggests "${newAction}" for "${newEvent.subject}". There is no established current state yet.`,
+      });
+      return conflicts;
+    }
+    if (newAction === currentState && !scopeChanged) return conflicts;
+    const proposed = scopeChanged ? `${newAction} (${newEvent.scope})` : newAction;
     conflicts.push({
       subject: newEvent.subject,
       conflict_type: 'state_change',
       previous_fact_id: existingFact.id,
       new_event_id: newEvent.id,
-      description: `New event suggests "${newAction}" but current state is "${existingFact.current_state}"`,
+      description: `Request proposes "${proposed}" while the current state is "${existingFact.current_state}"`,
     });
+    return conflicts;
   }
 
+  // A decision/approval/change from a source is established evidence, not a
+  // proposal. It supersedes the older fact; history keeps the previous state.
+  // That lets a later confirmed answer close an earlier request instead of
+  // asking the user to repeat the decision inside Klynt.
+  if (!existingFact) return conflicts;
+  if (newAction === currentState && !scopeChanged) return conflicts;
   return conflicts;
 }

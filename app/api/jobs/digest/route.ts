@@ -139,6 +139,7 @@ export async function POST(request: NextRequest) {
             .select('id, name, slug, owner_id, last_digest_at, created_at')
             .in('id', projectIds)
             .eq('is_demo', false)
+            .is('deleted_at', null)
         : { data: [] };
 
       for (const project of projects || []) {
@@ -182,6 +183,7 @@ export async function POST(request: NextRequest) {
         .from('projects')
         .select('id, name, slug, owner_id, last_digest_at, created_at')
         .eq('id', projectId)
+        .is('deleted_at', null)
         .single();
       if (!project) return NextResponse.json({ error: 'Project not found' }, { status: 404 });
 

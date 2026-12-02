@@ -53,6 +53,7 @@ export async function getProject(projectId: string, userId?: string): Promise<Pr
     .from('projects')
     .select()
     .eq('id', projectId)
+    .is('deleted_at', null)
     .single();
 
   if (error || !data) return null;
@@ -74,6 +75,7 @@ export async function listProjects(userId?: string): Promise<Project[]> {
     const { data, error } = await supabase
       .from('projects')
       .select()
+      .is('deleted_at', null)
       .order('created_at', { ascending: false });
     if (error) throw error;
     return data || [];
@@ -83,6 +85,7 @@ export async function listProjects(userId?: string): Promise<Project[]> {
   let query = supabase
     .from('projects')
     .select()
+    .is('deleted_at', null)
     .order('created_at', { ascending: false });
   query = memberIds.length > 0
     ? query.or(`owner_id.eq.${userId},id.in.(${memberIds.join(',')})`)
@@ -100,7 +103,8 @@ export async function listOwnedProjectIds(userId: string): Promise<string[]> {
   const { data, error } = await supabase
     .from('projects')
     .select('id')
-    .eq('owner_id', userId);
+    .eq('owner_id', userId)
+    .is('deleted_at', null);
 
   if (error) throw error;
   const owned = (data || []).map((p: { id: string }) => p.id);
@@ -204,12 +208,15 @@ export async function getCandidateEvent(eventId: string): Promise<CandidateEvent
 export async function updateCandidateEventStatus(
   eventId: string,
   status: CandidateEvent['status'],
-  confirmedBy?: string
+  confirmedBy?: { id: string; label?: string }
 ): Promise<void> {
   const updateData: any = { status };
   if (status === 'confirmed') {
     updateData.confirmed_at = new Date().toISOString();
-    if (confirmedBy) updateData.confirmed_by = confirmedBy;
+    if (confirmedBy) {
+      updateData.confirmed_by_user_id = confirmedBy.id;
+      updateData.confirmed_by_label = confirmedBy.label;
+    }
   }
 
   const { error } = await supabase

@@ -35,7 +35,7 @@ function Evidence({ evidence, quote }: { evidence: ImpactEvidence; quote: string
       <blockquote className="whitespace-pre-wrap text-xs leading-relaxed text-ink-secondary">{quote}</blockquote>
       <div className="mt-2 flex flex-wrap gap-x-2 text-[11px] text-ink-muted">
         {evidence.url ? (
-          <a href={evidence.url} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-link)] hover:underline">
+          <a href={evidence.url} target="_blank" rel="noopener noreferrer" className="underline-offset-4 transition hover:text-ink hover:underline">
             {evidence.source} ↗
           </a>
         ) : <span>{evidence.source}</span>}
@@ -100,7 +100,7 @@ export default function DecisionsToRevisit({
   if (!active.length && !reviewed.length) return null;
 
   return (
-    <section aria-labelledby="impact-heading" className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-4">
+    <section aria-labelledby="impact-heading" className="rounded-panel border border-amber-200/80 bg-amber-50/40 p-4">
       <h3 id="impact-heading" className="flex items-center gap-1.5 text-sm font-semibold text-ink">
         {C.title}
         {active.length > 0 && (
@@ -112,7 +112,7 @@ export default function DecisionsToRevisit({
       <div className="mt-3 space-y-3">
         {active.map(r => <article key={r.id} className="rounded-lg border border-line bg-white p-3">
           <button type="button" onClick={() => onOpenFact(r.targetFactId)} title={C.target}
-            className="inline-flex items-center gap-1 text-left text-sm font-semibold text-[var(--accent-link)] hover:underline">
+            className="inline-flex items-center gap-1 text-left text-sm font-semibold text-ink underline-offset-4 transition hover:underline">
             {capitalize(r.targetSubject)}
             <RiArrowRightUpLine size={13} className="shrink-0" />
           </button>
@@ -123,7 +123,7 @@ export default function DecisionsToRevisit({
           <p className="mt-3 text-[11px] font-medium text-ink-muted">{C.why}</p>
           <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{r.reason}</p>
           <details className="mt-3 text-xs">
-            <summary className="cursor-pointer text-[var(--accent-link)]">{C.sources}</summary>
+            <summary className="cursor-pointer text-ink-muted transition hover:text-ink">{C.sources}</summary>
             <div className="mt-2 space-y-2">
               <p className="text-ink-muted">{C.connection}: {r.dependency}</p>
               <p className="font-medium text-ink-secondary">{C.previous}</p>

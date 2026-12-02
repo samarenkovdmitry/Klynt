@@ -12,6 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .from("projects")
     .select("name")
     .eq("slug", slug)
+    .is("deleted_at", null)
     .maybeSingle();
 
   return buildPageMetadata({

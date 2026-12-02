@@ -1,52 +1,59 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-instrument), sans-serif;
+  --font-sans: var(--font-switzer), sans-serif;
 
-  /* Brand surfaces */
-  --color-cream:           #F5F4EF;
-  --color-app-bg:          #F8F7F4;
-  --color-line:            #E5E1D8;
-  --color-line-soft:       #EDEAE2;
-  --color-line-strong:     #D8D3C7;
-  --color-fill:            #F0EEE8;
-  --color-fill-soft:       #F5F4EF;
-  --color-field:           #FBFAF7;
+  /* Brand surfaces — neutral grays; planes palette (#3B1523 / #A9C8DA / #E09FB4 / #F0EAEC) lives in artwork */
+  --color-cream:           #F4F5F2;
+  --color-app-bg:          #FFFFFF;
+  --color-line:            #E7E9E6;
+  --color-line-soft:       #EDEFEC;
+  --color-line-strong:     #D4D8D3;
+  --color-fill:            #EFF1EE;
+  --color-fill-soft:       #F4F5F3;
+  --color-field:           #FAFBF9;
   --color-ink:             #151A23;
-  --color-ink-secondary:   #505A54;
-  --color-ink-muted:       #626B65;
-  --color-ink-faint:       #6C736C;
-  --color-ink-ghost:       #B7B2A4;
+  --color-ink-secondary:   #4F5652;
+  --color-ink-muted:       #636A66;
+  --color-ink-faint:       #6E746F;
+  --color-ink-ghost:       #B6B9B3;
+
+  /* Radius system: card = surfaces (cards, modals, drawers),
+     panel = floating layers (popovers, menus, inset blocks).
+     Controls keep rounded-lg, chips/pills keep rounded-full. */
+  --radius-card:           1rem;
+  --radius-panel:          0.75rem;
+
+  /* Floating panels: no border — the faint 1px ambient ring gives edge
+     definition on white AND gray fills, the deeper layers carry elevation. */
+  --shadow-float:          0 0 1px rgb(21 26 35 / 0.07),
+                           0 4px 12px -2px rgb(21 26 35 / 0.08),
+                           0 16px 40px -12px rgb(21 26 35 / 0.14);
 }
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #151A23;
 
-  --ink-primary: #061C2F;
-  --ink-secondary: #8E99A2;
+  --ink-primary: #151A23;
+  --ink-secondary: #4F5652;
 
-  --brand-primary: #4A4AFF;
-  --brand-primary-hover: #3838EB;
-  --brand-primary-shadow: rgba(74, 74, 255, 0.22);
-  --brand-primary-shadow-strong: rgba(74, 74, 255, 0.28);
-
-  /* Klynt accent — Forest + butter.
-     accent/accent-fg — зелёная плашка и жёлтый текст на ней.
-     accent-link — читаемый на белом оттенок для ссылок, фокуса и мелких подписей.
-     accent-tint/tint-fg — светлая кнопка. accent-surface — пастельная подложка. */
-  --accent: #1B5943;
-  --accent-hover: #164B39;
-  --accent-fg: #FFE79A;
-  --accent-link: #0F6B4F;
-  --accent-tint: #E9F3EC;
-  --accent-tint-fg: #0F3D2E;
-  --accent-surface: #F4F9F5;
+  /* Klynt accent — ink CTA + bordeaux link accent from the planes palette. */
+  --accent: #151A23;
+  --accent-hover: #0F141E;
+  --accent-fg: #FFFFFF;
+  --accent-link: #3B1523;
+  --accent-tint: #F0EAEC;
+  --accent-tint-fg: #3B1523;
+  --accent-surface: #F7F2F4;
 }
 
-/* Убираем принудительный шрифт — теперь Tailwind font-sans = Instrument Sans */
+/* Убираем принудительный шрифт — теперь Tailwind font-sans = Switzer */
 html {
-  font-family: var(--font-instrument);
+  font-family: var(--font-switzer);
+  /* Reserve the scrollbar lane on every page so centered layouts don't shift
+     between long (scrolling) and short pages. */
+  scrollbar-gutter: stable;
 }
 
 /* Off-canvas elements (e.g. the project context drawer) must not widen the
@@ -66,12 +73,6 @@ body {
   color: var(--foreground);
 }
 
-@keyframes kpulse {
-  0%   { box-shadow: 0 0 0 0 rgba(46,139,58,.45); }
-  70%  { box-shadow: 0 0 0 6px rgba(46,139,58,0); }
-  100% { box-shadow: 0 0 0 0 rgba(46,139,58,0); }
-}
-
 @keyframes skeleton-shimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
@@ -80,11 +81,11 @@ body {
 @utility skeleton-shimmer {
   background-image: linear-gradient(
     90deg,
-    #EFEDE6 0%,
-    #EFEDE6 40%,
-    #F7F5EF 50%,
-    #EFEDE6 60%,
-    #EFEDE6 100%
+    #EDEFEA 0%,
+    #EDEFEA 40%,
+    #F7F8F5 50%,
+    #EDEFEA 60%,
+    #EDEFEA 100%
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.8s ease-in-out infinite;
@@ -100,43 +101,12 @@ body {
   }
 }
 
-@keyframes share-dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (max-width: 639px) {
-  @keyframes share-dialog-in {
-    from {
-      opacity: 0;
-      transform: translateY(100%);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-}
-
 .share-backdrop-enter {
-  animation: share-backdrop-in 0.2s ease-out both;
-}
-
-.share-dialog-enter {
-  animation: share-dialog-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: share-backdrop-in 0.15s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .share-backdrop-enter,
-  .share-dialog-enter {
+  .share-backdrop-enter {
     animation: none;
   }
 }
@@ -190,17 +160,19 @@ body {
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: inset 0 0 0 1000px #FAFBFC !important;
+  -webkit-box-shadow: inset 0 0 0 1000px #fff !important;
   -webkit-text-fill-color: #061C2F !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* On focus the autofill fill would otherwise override the 2px accent edge,
-   so the accent ring is layered on top of the background fill. */
+/* On focus the 1px ink border carries the state — keep only the fill. */
 input:-webkit-autofill:focus {
-  -webkit-box-shadow:
-    inset 0 0 0 1px var(--accent-link),
-    inset 0 0 0 1000px #fff !important;
+  -webkit-box-shadow: inset 0 0 0 1000px #fff !important;
   -webkit-text-fill-color: #061C2F !important;
   transition: background-color 5000s ease-in-out 0s;
 }
+
+
+
+@keyframes sheet-up { from { transform: translateY(32px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }

@@ -14,6 +14,7 @@ export async function POST(request: NextRequest) {
     .select('id, slug, name')
     .eq('owner_id', user.id)
     .eq('is_demo', true)
+    .is('deleted_at', null)
     .limit(1)
     .maybeSingle();
 
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
       .select('id, slug, name')
       .eq('owner_id', user.id)
       .or('name.ilike.Lunar mobile%,name.ilike.Самовар%')
+      .is('deleted_at', null)
       .limit(1)
       .maybeSingle();
     if (byName) {
