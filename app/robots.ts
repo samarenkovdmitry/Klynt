@@ -20,6 +20,7 @@ export default function robots(): MetadataRoute.Robots {
           "/email-study",
           "/error-study",
           "/x-study",
+          "/lab",
           "/font-study",
           "/fonts",
           "/palette-study",
