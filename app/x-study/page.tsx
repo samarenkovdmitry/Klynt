@@ -10,6 +10,7 @@ const DARK = '#3B1523'
 const ICE = '#A9C8DA'
 const PINK = '#E09FB4'
 const LIGHT = '#F0EAEC'
+const INK = '#151A23'
 
 const HEADLINE = <>Know what&apos;s agreed.<br />See what&apos;s changed.</>
 const SLOGAN = <>Different perspectives.<br />Common ground.</>
@@ -105,7 +106,7 @@ export default function XStudy() {
           Артворки — эталонные из дизайн-системы (крылья LayerArtwork, footer strip, террасы, ступени, корешок).
         </p>
         <nav className="mt-4 flex flex-wrap gap-2 text-[13px]">
-          {['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n'].map((id) => (
+          {['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x'].map((id) => (
             <a key={id} href={`#${id}`} className="rounded-full border border-line px-3 py-1 uppercase text-ink-faint transition hover:text-ink">{id}</a>
           ))}
         </nav>
@@ -337,6 +338,156 @@ export default function XStudy() {
             <Logo style={{ left: '5cqw', top: '16cqh', height: '11cqh' }} />
             <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-ink" style={{ left: '5cqw', top: '36cqh', fontSize: '9cqh' }}>{HEADLINE}</p>
             <p className="absolute text-ink-faint" style={{ right: '4cqw', bottom: '10cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        {/* ============ Серия 2 — цельные массы на насыщенном поле ============ */}
+
+        <StudyRow id="o" title="O · Монолит" note="Одно цельное уступчатое сооружение на бордо-поле — блоки сцеплены в единый силуэт (реф: mapd). Крупный белый заголовок слева.">
+          <Cover bg={DARK}>
+            <svg className="absolute inset-y-0 right-0" style={{ width: '42cqw', height: '100cqh' }} viewBox="0 0 100 100" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+              <rect x="38" y="0" width="62" height="58" fill={ICE} />
+              <rect x="55" y="58" width="45" height="42" fill={ICE} />
+              <rect x="28" y="68" width="27" height="32" fill={ICE} />
+              <rect x="62" y="30" width="16" height="16" fill={PINK} />
+            </svg>
+            <Logo invert style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-white" style={{ left: '6cqw', top: '36cqh', fontSize: '10.5cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-white/50" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        <StudyRow id="p" title="P · Фундамент" note="Чернила + одноцветный айс-силуэт: колонны касаются друг друга и нижнего края — читается как единая линия горизонта (реф: IT Awards). Розовый штифт на самой высокой.">
+          <Cover bg={INK}>
+            <svg className="absolute bottom-0 right-0" style={{ width: '55cqw', height: '52cqh' }} viewBox="0 0 110 100" preserveAspectRatio="none" aria-hidden="true">
+              <rect x="0" y="60" width="18" height="40" fill={ICE} />
+              <rect x="18" y="30" width="24" height="70" fill={ICE} />
+              <rect x="42" y="55" width="20" height="45" fill={ICE} />
+              <rect x="62" y="10" width="28" height="90" fill={ICE} />
+              <rect x="62" y="0" width="28" height="10" fill={PINK} />
+              <rect x="90" y="45" width="20" height="55" fill={ICE} />
+            </svg>
+            <Logo invert style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-white" style={{ left: '6cqw', top: '36cqh', fontSize: '10.5cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-white/50" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        <StudyRow id="q" title="Q · Панель" note="Белое поле + цельная ледяная панель на всю правую половину edge-to-edge, внутри неё маленькие сцепленные тёмные ступени (реф: waybill — половина поля, половина текста).">
+          <Cover bg="#fff">
+            <svg className="absolute inset-y-0 right-0" style={{ width: '55cqw', height: '100cqh' }} viewBox="0 0 110 100" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+              <rect x="0" y="0" width="110" height="100" fill={ICE} />
+              <rect x="55" y="80" width="15" height="20" fill={DARK} />
+              <rect x="70" y="70" width="40" height="30" fill={DARK} />
+              <rect x="85" y="50" width="25" height="20" fill={DARK} />
+              <rect x="70" y="58" width="12" height="12" fill={PINK} />
+            </svg>
+            <Logo style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-ink" style={{ left: '6cqw', top: '36cqh', fontSize: '10.5cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-ink-faint" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        <StudyRow id="r" title="R · Колонны" note="Три толстые прилегающие колонны разной высоты — терраса, а не россыпь (реф: RaveAI, но блоки сцеплены). Бордо-поле, белый текст слева.">
+          <Cover bg={DARK}>
+            <svg className="absolute bottom-0" style={{ left: '50cqw', width: '30cqw', height: '78cqh' }} viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true">
+              <rect x="0" y="30" width="20" height="70" fill={ICE} />
+              <rect x="20" y="55" width="20" height="45" fill={PINK} />
+              <rect x="40" y="75" width="20" height="25" fill={LIGHT} />
+            </svg>
+            <Logo invert style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-white" style={{ left: '6cqw', top: '36cqh', fontSize: '10.5cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-white/50" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        <StudyRow id="s" title="S · Айс-поле + ступень" note="Целый ледяной холст, в правом нижнем углу — одно светлое сооружение с тёмной ступенью и розовым тиком (реф: waybill — насыщенное поле + единый кластер). Чернильный текст.">
+          <Cover bg={ICE}>
+            <svg className="absolute bottom-0 right-0" style={{ width: '40cqw', height: '62cqh' }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <rect x="15" y="0" width="85" height="100" fill={LIGHT} />
+              <rect x="0" y="45" width="40" height="55" fill={DARK} />
+              <rect x="40" y="75" width="18" height="25" fill={PINK} />
+            </svg>
+            <Logo style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-ink" style={{ left: '6cqw', top: '36cqh', fontSize: '10.5cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-ink/50" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        {/* ============ Серия 3 — белое поле, сцепленные полимино-формы ============ */}
+
+        <StudyRow id="t" title="T · Тетрис-кластер" note="Один большой полимино-узел справа: верхняя плита + два «выступа» вниз с выемкой между ними — силуэт с прорезью, а не лесенка (реф: IT Awards).">
+          <Cover bg="#fff">
+            <svg className="absolute inset-y-0 right-0" style={{ width: '42cqw', height: '100cqh' }} viewBox="0 0 100 100" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+              <rect x="35" y="12" width="65" height="28" fill={ICE} />
+              <rect x="55" y="40" width="45" height="24" fill={PINK} />
+              <rect x="28" y="48" width="27" height="30" fill={DARK} />
+              <rect x="55" y="64" width="45" height="36" fill={ICE} />
+              <rect x="28" y="78" width="27" height="22" fill={LIGHT} />
+            </svg>
+            <Logo style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-ink" style={{ left: '6cqw', top: '36cqh', fontSize: '10cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-ink-faint" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        <StudyRow id="u" title="U · Каскад" note="Одноцветная зигзаг-плита спускается от верхнего правого угла влево-вниз, под одной из ступеней — тёмный вкладыш и розовый тик (реф: mapd — ступени как силуэт, а не колонны).">
+          <Cover bg="#fff">
+            <svg className="absolute right-0 top-0" style={{ width: '46cqw', height: '80cqh' }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <rect x="65" y="0" width="35" height="20" fill={ICE} />
+              <rect x="50" y="20" width="50" height="20" fill={ICE} />
+              <rect x="35" y="40" width="30" height="16" fill={ICE} />
+              <rect x="22" y="56" width="28" height="15" fill={ICE} />
+              <rect x="52" y="56" width="16" height="15" fill={DARK} />
+              <rect x="35" y="71" width="14" height="12" fill={PINK} />
+            </svg>
+            <Logo style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-ink" style={{ left: '6cqw', top: '36cqh', fontSize: '10cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-ink-faint" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        <StudyRow id="v" title="V · Крюк" note="Г-образная балка сверху справа с ногой вниз — внутри крюка повисший тёмный квадрат, внизу розовая опора. Форма с «карманом» — воздух внутри массы (реф: waybill).">
+          <Cover bg="#fff">
+            <svg className="absolute right-0 top-0" style={{ width: '40cqw', height: '100cqh' }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <rect x="30" y="8" width="70" height="24" fill={ICE} />
+              <rect x="72" y="32" width="28" height="50" fill={ICE} />
+              <rect x="46" y="52" width="26" height="26" fill={DARK} />
+              <rect x="46" y="82" width="26" height="18" fill={PINK} />
+            </svg>
+            <Logo style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-ink" style={{ left: '6cqw', top: '36cqh', fontSize: '10cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-ink-faint" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        <StudyRow id="w" title="W · Мозаичная плита" note="Плотная мозаика неправильной сетки справа — блоки разных размеров зашиты в одну плиту с рваными краями (реф: waybill — «лоскутное» поле).">
+          <Cover bg="#fff">
+            <svg className="absolute inset-y-0 right-0" style={{ width: '44cqw', height: '100cqh' }} viewBox="0 0 100 100" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+              <rect x="38" y="10" width="32" height="26" fill={ICE} />
+              <rect x="70" y="6" width="30" height="36" fill={LIGHT} />
+              <rect x="38" y="36" width="47" height="30" fill={PINK} />
+              <rect x="85" y="42" width="15" height="28" fill={DARK} />
+              <rect x="52" y="66" width="48" height="34" fill={ICE} />
+              <rect x="38" y="70" width="14" height="30" fill={LIGHT} />
+            </svg>
+            <Logo style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-ink" style={{ left: '6cqw', top: '36cqh', fontSize: '10cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-ink-faint" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
+          </Cover>
+        </StudyRow>
+
+        <StudyRow id="x" title="X · Причал" note="Светлая плита вверху справа + ледяная балка, уходящая влево на середине — Т-образная масса с тёмным и розовым блоками под ней (реф: mapd — асимметрия).">
+          <Cover bg="#fff">
+            <svg className="absolute right-0 top-0" style={{ width: '44cqw', height: '100cqh' }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <rect x="55" y="0" width="45" height="52" fill={LIGHT} />
+              <rect x="30" y="52" width="70" height="22" fill={ICE} />
+              <rect x="72" y="74" width="28" height="26" fill={DARK} />
+              <rect x="30" y="74" width="18" height="26" fill={PINK} />
+            </svg>
+            <Logo style={{ left: '6cqw', top: '14cqh', height: '11cqh' }} />
+            <p className="absolute font-semibold leading-[1.05] tracking-[-0.02em] text-ink" style={{ left: '6cqw', top: '36cqh', fontSize: '10cqh' }}>{HEADLINE}</p>
+            <p className="absolute text-ink-faint" style={{ left: '6cqw', top: '78cqh', fontSize: '4cqh' }}>{URL_TEXT}</p>
           </Cover>
         </StudyRow>
       </div>

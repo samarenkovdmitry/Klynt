@@ -22,6 +22,7 @@ const PUBLIC_PATHS = new Set([
   '/clear-study',
   '/error-study',
   '/x-study',
+  '/lab',
   '/audit-preview',
   '/robots.txt',
   '/favicon.ico',

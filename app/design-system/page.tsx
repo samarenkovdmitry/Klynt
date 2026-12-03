@@ -424,6 +424,57 @@ export default function DesignSystem() {
                 </div>
               </div>
             </Spec>
+            <Spec label="OG — тёмное поле (plane dark, белый текст)" wide>
+              <div className="relative aspect-[1200/630] w-full max-w-3xl overflow-hidden rounded-lg border border-line bg-[#3B1523]">
+                <svg viewBox="0 0 1600 320" className="absolute bottom-0 left-1/2 w-[110%] -translate-x-1/2" aria-hidden="true">
+                  <path d="M0 40h320v320H0z" fill="#F0EAEC" />
+                  <path d="M-80 80h480v320H-80z" fill="#A9C8DA" />
+                  <path d="M240 160h400v320H240z" fill="#E09FB4" />
+                  <path d="M400 120h240v130H400z" fill="#F0EAEC" />
+                  <path d="M640 170h320v320H640z" fill="#A9C8DA" />
+                  <path d="M960 96h320v320H960z" fill="#F0EAEC" />
+                  <path d="M1280 50h400v320H1280z" fill="#E09FB4" />
+                  <path d="M1120 170h320v320H1120z" fill="#A9C8DA" />
+                  <path d="M1440 100h240v320H1440z" fill="#F0EAEC" />
+                </svg>
+                <div className="absolute left-[7%] top-[10%]">
+                  <img src={logoSrc()} alt="Klynt" className="h-9 w-auto brightness-0 invert" />
+                  <p className="mt-6 max-w-[620px] text-[44px] font-semibold leading-[1.05] tracking-[-0.02em] text-white">Know what&apos;s agreed.<br />See what&apos;s changed.</p>
+                  <p className="mt-4 text-lg text-white/60">klynt.one</p>
+                </div>
+              </div>
+            </Spec>
+            <Spec label="OG — айс-поле (ink на ICE)" wide>
+              <div className="relative aspect-[1200/630] w-full max-w-3xl overflow-hidden rounded-lg border border-line bg-[#A9C8DA]">
+                <svg viewBox="0 0 100 100" className="absolute bottom-0 right-0 h-full w-[38%]" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M40 0h60v100H40z" fill="#F0EAEC" />
+                  <path d="M55 35h45v65H55z" fill="#3B1523" />
+                  <path d="M30 55h40v45H30z" fill="#E09FB4" />
+                  <path d="M62 70h38v30H62z" fill="#F0EAEC" />
+                </svg>
+                <div className="absolute left-[7%] top-[10%]">
+                  <img src={logoSrc()} alt="Klynt" className="h-9 w-auto" />
+                  <p className="mt-6 max-w-[560px] text-[44px] font-semibold leading-[1.05] tracking-[-0.02em] text-ink">Know what&apos;s agreed.<br />See what&apos;s changed.</p>
+                  <p className="mt-4 text-lg text-ink/50">klynt.one</p>
+                </div>
+              </div>
+            </Spec>
+            <Spec label="OG — корешок справа (белый фон)" wide>
+              <div className="relative aspect-[1200/630] w-full max-w-3xl overflow-hidden rounded-lg border border-line bg-white">
+                <svg viewBox="0 0 40 100" className="absolute right-0 top-0 h-full w-[16%]" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M10 0h30v22H10z" fill="#F0EAEC" />
+                  <path d="M22 14h18v26H22z" fill="#A9C8DA" />
+                  <path d="M4 34h36v20H4z" fill="#E09FB4" />
+                  <path d="M16 50h24v26H16z" fill="#3B1523" />
+                  <path d="M8 72h32v28H8z" fill="#A9C8DA" />
+                </svg>
+                <div className="absolute left-[7%] top-[10%]">
+                  <img src={logoSrc()} alt="Klynt" className="h-9 w-auto" />
+                  <p className="mt-6 max-w-[560px] text-[44px] font-semibold leading-[1.05] tracking-[-0.02em] text-ink">Know what&apos;s agreed.<br />See what&apos;s changed.</p>
+                  <p className="mt-4 text-lg text-ink-faint">klynt.one</p>
+                </div>
+              </div>
+            </Spec>
             <Spec label="Post square — 1080×1080 (вариант: узор по краям)">
               <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-lg border border-line bg-white">
                 <div className="absolute left-0 top-0 h-full w-[34%]"><LayerArtwork side="left" /></div>

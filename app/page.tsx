@@ -242,7 +242,7 @@ export default function LandingV2() {
               <span className={styles.floatLabel}>Guest checkout</span>
               <span className={styles.floatStatus}>Move to backlog</span>
             </div>
-            <img src="/avatars/user2.png" alt="" className={styles.floatAvatar} />
+            <img src="/avatars/user2.jpg" alt="" className={styles.floatAvatar} />
           </div>
           <div className={styles.heroContent}>
             <h1 className={`${styles.heroTitle} text-ink`}>
@@ -318,7 +318,7 @@ export default function LandingV2() {
             <p className="text-sm text-ink-faint">Yesterday, in Linear:</p>
             <div className="mt-4 rounded-xl border border-line bg-white p-5 md:rounded-card">
               <div className="flex items-center gap-2.5">
-                <img src="/avatars/user2.png" alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                <img src="/avatars/user2.jpg" alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
                 <p className="text-sm font-medium text-ink">Dan</p>
                 <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-faint">
                   <LinearIcon size={14} />
@@ -393,7 +393,7 @@ export default function LandingV2() {
             <p className="text-sm text-ink-faint">Ten minutes later, back in Slack:</p>
             <div className="relative mt-4 rounded-xl border border-line bg-white p-5 md:rounded-card">
               <div className="flex items-center gap-2.5">
-                <img src="/avatars/user2.png" alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                <img src="/avatars/user2.jpg" alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
                 <p className="text-sm font-medium text-ink">Dan</p>
                 <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-ink-faint">
                   <SlackIcon size={14} />
@@ -503,7 +503,7 @@ export default function LandingV2() {
           <div className={styles.footerResolve}>
             <div className={styles.resolveAvatars}>
               <img src="/avatars/maya.jpg" alt="" className={styles.resolveAvatar} />
-              <img src="/avatars/user2.png" alt="" className={styles.resolveAvatar} />
+              <img src="/avatars/user2.jpg" alt="" className={styles.resolveAvatar} />
             </div>
             <div className={styles.resolvePill}>
               <span className={styles.floatLabel}>Guest checkout</span>
