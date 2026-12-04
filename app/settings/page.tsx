@@ -38,6 +38,14 @@ interface PendingInvite {
   created_at: string;
 }
 
+interface ApiKey {
+  id: string;
+  name: string;
+  key_prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 export default function SettingsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -53,6 +61,12 @@ export default function SettingsPage() {
   const [savingProject, setSavingProject] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
+  const [keyName, setKeyName] = useState('');
+  const [creatingKey, setCreatingKey] = useState(false);
+  const [newKey, setNewKey] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState(false);
 
   const [editProject, setEditProject] = useState({ name: '', description: '' });
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -125,11 +139,14 @@ export default function SettingsPage() {
     Promise.all([
       fetch(`/api/projects/${selectedProjectId}/members`).then(res => res.json()),
       fetch(`/api/projects/${selectedProjectId}/invite`).then(res => res.json()),
+      fetch(`/api/projects/${selectedProjectId}/keys`).then(res => res.json()),
     ])
-      .then(([membersData, invitesData]) => {
+      .then(([membersData, invitesData, keysData]) => {
         setMembers(membersData.members || []);
         setTeam(membersData.team || []);
         setInvites(invitesData.invites || []);
+        setApiKeys(keysData.keys || []);
+        setNewKey(null);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -178,6 +195,42 @@ export default function SettingsPage() {
     } finally {
       setRemoving(false);
     }
+  };
+
+  const handleCreateKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProjectId) return;
+    setCreatingKey(true);
+    try {
+      const res = await fetch(`/api/projects/${selectedProjectId}/keys`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: keyName.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.key) {
+        setNewKey(data.key);
+        setCopiedKey(false);
+        setApiKeys(prev => [{ ...data.record, last_used_at: null }, ...prev]);
+        setKeyName('');
+      }
+    } finally {
+      setCreatingKey(false);
+    }
+  };
+
+  const handleRevokeKey = async (keyId: string) => {
+    if (!selectedProjectId) return;
+    const res = await fetch(`/api/projects/${selectedProjectId}/keys?keyId=${keyId}`, { method: 'DELETE' });
+    if (res.ok) setApiKeys(prev => prev.filter(k => k.id !== keyId));
+  };
+
+  const handleCopyKey = async () => {
+    if (!newKey) return;
+    try {
+      await navigator.clipboard.writeText(newKey);
+      setCopiedKey(true);
+    } catch { /* clipboard may be unavailable in insecure contexts */ }
   };
 
   const handleAddPerson = async (e: React.FormEvent) => {
@@ -471,6 +524,71 @@ export default function SettingsPage() {
               </form>
             </div>
           )}
+        </section>
+
+        <section className="mt-10">
+          <div className="mb-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('settings.apiAccess')}</h2>
+          </div>
+          <div className="rounded-card border border-line bg-white p-4">
+            <p className="text-xs text-ink-muted">{t('settings.apiAccessHint')}</p>
+
+            {newKey && (
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <p className="text-xs font-medium text-amber-800">{t('settings.keyCreatedOnce')}</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <code className="flex-1 select-all break-all rounded bg-white px-3 py-2 font-mono text-xs text-ink">{newKey}</code>
+                  <button
+                    onClick={handleCopyKey}
+                    className="shrink-0 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)]"
+                  >
+                    {copiedKey ? t('settings.copied') : t('settings.copy')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-3 divide-y divide-line-soft">
+              {apiKeys.map((k) => (
+                <div key={k.id} className="flex items-center gap-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-ink">{k.name}</p>
+                    <p className="font-mono text-xs text-ink-faint">
+                      {k.key_prefix}… · {new Date(k.created_at).toLocaleDateString()}
+                      {' · '}{t('settings.lastUsed')}: {k.last_used_at ? new Date(k.last_used_at).toLocaleDateString() : t('settings.never')}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => handleRevokeKey(k.id)}
+                    className="shrink-0 text-xs font-medium text-ink-muted transition hover:text-red-600"
+                  >
+                    {t('settings.revoke')}
+                  </button>
+                </div>
+              ))}
+              {apiKeys.length === 0 && !newKey && (
+                <p className="py-2.5 text-sm text-ink-muted">{t('settings.noKeys')}</p>
+              )}
+            </div>
+
+            <form onSubmit={handleCreateKey} className="mt-3 flex gap-3 border-t border-line-soft pt-4">
+              <input
+                type="text"
+                value={keyName}
+                onChange={(e) => setKeyName(e.target.value)}
+                placeholder={t('settings.apiKeyPlaceholder')}
+                aria-label={t('settings.apiKeyName')}
+                className="flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
+              />
+              <button
+                type="submit"
+                disabled={creatingKey}
+                className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {creatingKey ? t('settings.creating') : t('settings.createKey')}
+              </button>
+            </form>
+          </div>
         </section>
 
         <section className="mt-10">
