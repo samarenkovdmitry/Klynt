@@ -104,7 +104,7 @@ function DashboardReveal() {
     <div ref={wrapRef} className="relative mx-auto w-full max-w-5xl">
       <div
         ref={innerRef}
-        className={`relative overflow-hidden rounded-lg drop-shadow-[0_30px_50px_rgba(27,26,23,0.14)] md:rounded-panel md:transition-all md:duration-700 md:ease-out ${
+        className={`relative overflow-hidden rounded-lg shadow-[0_30px_50px_rgba(27,26,23,0.14)] md:rounded-panel md:transition-all md:duration-700 md:ease-out ${
           shown ? 'md:translate-y-0 md:opacity-100' : 'md:translate-y-6 md:opacity-0'
         }`}
         style={{
