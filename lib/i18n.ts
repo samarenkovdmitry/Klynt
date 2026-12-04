@@ -437,6 +437,17 @@ const en: Dict = {
   'settings.role.client': 'Client',
   'settings.role.other': 'Other',
   'settings.legal': 'Legal',
+  'settings.apiAccess': 'API access',
+  'settings.apiAccessHint': 'Read-only keys for agents and scripts — GET /api/v1/decisions.',
+  'settings.apiKeyName': 'Key name',
+  'settings.apiKeyPlaceholder': 'e.g. CI bot',
+  'settings.createKey': 'Create key',
+  'settings.keyCreatedOnce': 'Copy it now — the key is shown only once.',
+  'settings.copy': 'Copy',
+  'settings.copied': 'Copied',
+  'settings.lastUsed': 'Last used',
+  'settings.never': 'never',
+  'settings.noKeys': 'No keys yet',
 
   // Invite page
   'invite.loading': 'Loading invite',

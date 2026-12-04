@@ -46,6 +46,8 @@ function isPublicRoute(pathname: string): boolean {
   if (pathname.startsWith('/api/integrations/')) return true
   // Job endpoints do their own auth (CRON_SECRET bearer or session)
   if (pathname.startsWith('/api/jobs/')) return true
+  // Agent API does its own auth (project API key)
+  if (pathname.startsWith('/api/v1/')) return true
   return false
 }
 
