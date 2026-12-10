@@ -444,6 +444,17 @@ export async function createConflict(conflict: Omit<Conflict, 'id' | 'created_at
   return data;
 }
 
+export async function getConflict(conflictId: string) {
+  const { data, error } = await supabase
+    .from('conflicts')
+    .select()
+    .eq('id', conflictId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
 export async function getProjectConflicts(projectId: string): Promise<Conflict[]> {
   const { data, error } = await supabase
     .from('conflicts')
