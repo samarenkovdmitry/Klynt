@@ -11,6 +11,7 @@ import {
   createFactHistory,
 } from '@/lib/db/queries';
 import { interpretEvent, interpretEventBatch, detectConflicts, canonicalState, type AIInterpretation } from '@/lib/ai/event-processor';
+import { notifyConflict, notifyPendingCandidate } from '@/lib/slack-notify';
 import { supabase } from '@/lib/db/supabase';
 
 // Events that should update project state
@@ -151,11 +152,17 @@ export async function applyCandidateToFacts(
 
   for (const conflict of conflicts) {
     if (have.has(`${conflict.previous_fact_id}:${conflict.conflict_type}`)) continue;
-    await createConflict({
+    const created = await createConflict({
       project_id: projectId,
       ...conflict,
     });
     out.conflictsDetected++;
+    // Slack card with action buttons — a conflict is only useful if a human
+    // can actually answer it where they already are.
+    await notifyConflict(projectId, created as any, rawEvent, {
+      current: existingFact?.current_state,
+      proposed: interpretation.action,
+    });
   }
 
   // A request remains a proposal even at high confidence. It never mutates
@@ -326,6 +333,10 @@ export async function processProjectEvents(projectId: string, interpret = interp
           potential_impacts: interpretation.potential_impacts,
           status: interpretation.confidence > CONFIDENCE_THRESHOLD ? 'confirmed' : 'pending',
         });
+
+        if (candidateEvent.status === 'pending') {
+          await notifyPendingCandidate(projectId, candidateEvent as any, event);
+        }
 
         // Only high-confidence, state-changing events update project facts
         if (interpretation.confidence > CONFIDENCE_THRESHOLD && STATE_CHANGING_EVENTS.includes(interpretation.event_type)) {
