@@ -207,6 +207,15 @@ export async function getCandidateEvent(eventId: string): Promise<CandidateEvent
   return data;
 }
 
+// *_user_id columns are FKs into auth.users — external actors (Slack users)
+// have no account id. Write the FK only for real user uuids and carry the
+// external identity in the *_label columns instead.
+export function asUserId(id?: string | null): string | null {
+  return id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ? id
+    : null;
+}
+
 export async function updateCandidateEventStatus(
   eventId: string,
   status: CandidateEvent['status'],
@@ -219,7 +228,7 @@ export async function updateCandidateEventStatus(
   // Attribution is useful for both answers: who confirmed the reading and
   // who rejected it as a misinterpretation.
   if ((status === 'confirmed' || status === 'rejected') && confirmedBy) {
-    updateData.confirmed_by_user_id = confirmedBy.id;
+    updateData.confirmed_by_user_id = asUserId(confirmedBy.id);
     updateData.confirmed_by_label = confirmedBy.label;
   }
 

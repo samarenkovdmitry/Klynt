@@ -9,6 +9,7 @@ import {
   updateProjectFact,
   createConflict,
   createFactHistory,
+  asUserId,
 } from '@/lib/db/queries';
 import { interpretEvent, interpretEventBatch, detectConflicts, canonicalState, type AIInterpretation } from '@/lib/ai/event-processor';
 import { notifyConflict, notifyPendingCandidate } from '@/lib/slack-notify';
@@ -187,7 +188,7 @@ export async function applyCandidateToFacts(
       previous_value: existingFact.current_value,
       new_value: nextValue,
       event_id: candidateEvent.id,
-      decided_by_user_id: actor?.id,
+      decided_by_user_id: asUserId(actor?.id) ?? undefined,
       decided_by_label: actor?.label,
       decision_source: decisionSource,
       decided_at: eventTimestamp,
@@ -251,7 +252,7 @@ export async function applyCandidateToFacts(
       new_state: newState,
       new_value: currentValue,
       event_id: candidateEvent.id,
-      decided_by_user_id: actor?.id,
+      decided_by_user_id: asUserId(actor?.id) ?? undefined,
       decided_by_label: actor?.label,
       decision_source: decisionSource,
       decided_at: eventTimestamp,

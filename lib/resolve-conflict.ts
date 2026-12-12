@@ -4,6 +4,14 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+// Slack button clicks carry a Slack user id, not an auth.users uuid — only
+// persist the FK when the id is a real uuid, labels keep the identity.
+function asUserId(id?: string | null): string | null {
+  return id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ? id
+    : null;
+}
+
 export interface ResolvedBy {
   id: string;
   label?: string;
@@ -45,7 +53,7 @@ export async function applyConflictDecision(input: ConflictDecisionInput) {
       .update({
         resolution: decision === 'clarify' ? 'needs_clarification' : null,
         resolution_source: decision === 'clarify' ? 'manual' : null,
-        resolved_by_user_id: decision === 'clarify' ? user.id : null,
+        resolved_by_user_id: decision === 'clarify' ? asUserId(user.id) : null,
         resolved_by_label: decision === 'clarify' ? user.label : null,
       })
       .eq('id', conflictId)
@@ -165,7 +173,7 @@ export async function applyConflictDecision(input: ConflictDecisionInput) {
           ...(proposedEvent?.scope ? { scope: proposedEvent.scope } : {}),
           ...(proposedEvent?.decision_summary ? { decision_summary: proposedEvent.decision_summary } : {}),
         },
-        decided_by_user_id: user.id,
+        decided_by_user_id: asUserId(user.id),
         decided_by_label: user.label,
         decision_source: 'klynt',
         decided_at: new Date().toISOString(),
@@ -210,7 +218,7 @@ export async function applyConflictDecision(input: ConflictDecisionInput) {
           ...(proposedEvent?.scope ? { scope: proposedEvent.scope } : {}),
           ...(proposedEvent?.decision_summary ? { decision_summary: proposedEvent.decision_summary } : {}),
         },
-        decided_by_user_id: user.id,
+        decided_by_user_id: asUserId(user.id),
         decided_by_label: user.label,
         decision_source: 'klynt',
         decided_at: new Date().toISOString(),
@@ -227,7 +235,7 @@ export async function applyConflictDecision(input: ConflictDecisionInput) {
       status: 'resolved',
       resolution: finalResolution,
       resolution_source: 'manual',
-      resolved_by_user_id: user.id,
+      resolved_by_user_id: asUserId(user.id),
       resolved_by_label: user.label,
       resolved_at: new Date().toISOString(),
     })
