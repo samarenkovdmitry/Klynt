@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
       getProjectConflicts(key.project_id),
     ]);
 
-    const openConflicts = conflicts.filter((c) => c.status === 'open');
+    const openConflicts = conflicts.filter((c) => c.status === 'unresolved');
 
     return NextResponse.json({
       project: { id: project.id, name: project.name },

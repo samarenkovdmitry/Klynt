@@ -48,6 +48,8 @@ function isPublicRoute(pathname: string): boolean {
   if (pathname.startsWith('/api/jobs/')) return true
   // Agent API does its own auth (project API key)
   if (pathname.startsWith('/api/v1/')) return true
+  // MCP endpoint authenticates with the same project API key
+  if (pathname === '/api/mcp') return true
   return false
 }
 
