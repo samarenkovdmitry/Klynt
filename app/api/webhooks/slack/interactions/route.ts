@@ -6,9 +6,20 @@ import {
   getCandidateEvent,
   updateCandidateEventStatus,
   listProjectFacts,
+  getIntegration,
+  getConflict,
 } from '@/lib/db/queries';
 import { applyCandidateToFacts, STATE_CHANGING_EVENTS } from '@/lib/pipeline';
 import { supabase } from '@/lib/db/supabase';
+
+// The click must come from the Slack workspace that owns the integration —
+// the button is signed by Slack but channel guests or a second workspace
+// sharing the project must not steer its record.
+async function assertWorkspace(projectId: string, teamId?: string): Promise<boolean> {
+  const integration = await getIntegration(projectId, 'slack');
+  if (!integration?.config?.team_id || !teamId) return false;
+  return integration.config.team_id === teamId;
+}
 
 // Slack posts interactive payloads as application/x-www-form-urlencoded with
 // a single `payload` field containing the JSON body.
@@ -39,6 +50,7 @@ export async function POST(request: NextRequest) {
     const [actionId, entityId] = action.action_id.split(':');
     // Whoever can see the watched channel can answer — the trust boundary is
     // the channel membership itself, matching "the team decides in Slack".
+    const teamId: string | undefined = payload.team?.id;
     const slackUser = {
       id: payload.user?.id || 'slack',
       label: payload.user?.profile?.real_name || payload.user?.name || payload.user?.id,
@@ -50,7 +62,11 @@ export async function POST(request: NextRequest) {
     switch (actionId) {
       case ACTION.CANDIDATE_CONFIRM: {
         const candidate = await getCandidateEvent(entityId);
-        if (!candidate || candidate.status !== 'pending') {
+        if (!candidate || !(await assertWorkspace(candidate.project_id, teamId))) {
+          resultText = 'Not authorized';
+          break;
+        }
+        if (candidate.status !== 'pending') {
           resultText = 'Already handled';
           break;
         }
@@ -80,7 +96,11 @@ export async function POST(request: NextRequest) {
 
       case ACTION.CANDIDATE_REJECT: {
         const candidate = await getCandidateEvent(entityId);
-        if (!candidate || candidate.status !== 'pending') {
+        if (!candidate || !(await assertWorkspace(candidate.project_id, teamId))) {
+          resultText = 'Not authorized';
+          break;
+        }
+        if (candidate.status !== 'pending') {
           resultText = 'Already handled';
           break;
         }
@@ -93,10 +113,20 @@ export async function POST(request: NextRequest) {
       case ACTION.CONFLICT_ACCEPT:
       case ACTION.CONFLICT_KEEP:
       case ACTION.CONFLICT_CLARIFY: {
+        const conflict = await getConflict(entityId);
+        if (!conflict || !(await assertWorkspace(conflict.project_id, teamId))) {
+          resultText = 'Not authorized';
+          break;
+        }
         const decision =
           actionId === ACTION.CONFLICT_ACCEPT ? 'accept_new'
           : actionId === ACTION.CONFLICT_KEEP ? 'keep_current'
           : 'clarify';
+        // A second click on an already-settled dispute must not rewrite it.
+        if (conflict.status !== 'unresolved') {
+          resultText = 'Already resolved';
+          break;
+        }
         const result = await applyConflictDecision({
           conflictId: entityId,
           decision,
@@ -119,7 +149,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Replace the card so nobody double-answers it.
-    if (payload.response_url && (success || resultText === 'Already handled')) {
+    if (payload.response_url && (success || resultText === 'Already handled' || resultText === 'Already resolved')) {
       const original = payload.message?.blocks?.find((b: any) => b.type === 'header')?.text?.text || 'Decision card';
       await fetch(payload.response_url, {
         method: 'POST',

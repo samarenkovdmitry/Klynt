@@ -72,7 +72,11 @@ async function notify(projectId: string, preferredChannel: string | undefined, t
   if (!channel) return false;
 
   const token = decryptToken(integration.access_token_encrypted);
-  const res = await slackPost(token, 'chat.postMessage', { channel, text, blocks });
+  let res = await slackPost(token, 'chat.postMessage', { channel, text, blocks });
+  if (!res.ok && res.error === 'not_in_channel') {
+    await slackPost(token, 'conversations.join', { channel });
+    res = await slackPost(token, 'chat.postMessage', { channel, text, blocks });
+  }
   if (!res.ok) {
     console.error('Slack notify failed:', res.error, 'channel:', channel, 'project:', projectId);
     return false;
