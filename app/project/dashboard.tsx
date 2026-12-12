@@ -564,6 +564,23 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
     }
   };
 
+  const rejectCandidate = async (eventId: string) => {
+    setResolving(eventId);
+    try {
+      const res = await fetch(`/api/candidates/${eventId}/reject`, { method: 'POST' });
+      if (res.ok) {
+        if (selectedProjectId) fetchData(period, selectedProjectId);
+      } else {
+        const data = await res.json();
+        setActionError(data.error || t('dashboard.resolveFailed'));
+      }
+    } catch (err: any) {
+      setActionError(err.message);
+    } finally {
+      setResolving(null);
+    }
+  };
+
   const unresolveConflict = async (conflictId: string) => {
     setResolving(conflictId);
     try {
@@ -1376,14 +1393,24 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                         </div>
                         <span className="flex flex-shrink-0 items-center gap-3 text-xs text-ink-faint">
                           {event.status === 'pending' && (
-                            <button
-                              type="button"
-                              disabled={resolving === event.id}
-                              onClick={() => confirmCandidate(event.id)}
-                              className="relative z-10 rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50"
-                            >
-                              {t('event.confirm')}
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                disabled={resolving === event.id}
+                                onClick={() => confirmCandidate(event.id)}
+                                className="relative z-10 rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50"
+                              >
+                                {t('event.confirm')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={resolving === event.id}
+                                onClick={() => rejectCandidate(event.id)}
+                                className="relative z-10 rounded-full px-2 py-0.5 text-[11px] font-medium text-ink-faint transition-colors hover:text-ink disabled:opacity-50"
+                              >
+                                {t('event.dismiss')}
+                              </button>
+                            </>
                           )}
                           <span className="flex items-center gap-2.5">
                             {event.author && !isRawExternalId(event.author) && (

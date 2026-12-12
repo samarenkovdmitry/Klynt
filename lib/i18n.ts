@@ -170,6 +170,7 @@ const en: Dict = {
   'event.changed': 'Changed',
   'event.unconfirmed': 'unconfirmed',
   'event.confirm': 'confirm',
+  'event.dismiss': 'dismiss',
   'dashboard.areas': 'areas',
   'dashboard.approved': 'approved',
   'dashboard.needReview': 'need review',

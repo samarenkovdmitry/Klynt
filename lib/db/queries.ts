@@ -213,10 +213,12 @@ export async function updateCandidateEventStatus(
   const updateData: any = { status };
   if (status === 'confirmed') {
     updateData.confirmed_at = new Date().toISOString();
-    if (confirmedBy) {
-      updateData.confirmed_by_user_id = confirmedBy.id;
-      updateData.confirmed_by_label = confirmedBy.label;
-    }
+  }
+  // Attribution is useful for both answers: who confirmed the reading and
+  // who rejected it as a misinterpretation.
+  if ((status === 'confirmed' || status === 'rejected') && confirmedBy) {
+    updateData.confirmed_by_user_id = confirmedBy.id;
+    updateData.confirmed_by_label = confirmedBy.label;
   }
 
   const { error } = await supabase
