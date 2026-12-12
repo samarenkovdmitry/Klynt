@@ -335,7 +335,7 @@ export async function processProjectEvents(projectId: string, interpret = interp
           status: interpretation.confidence > CONFIDENCE_THRESHOLD ? 'confirmed' : 'pending',
         });
 
-        if (candidateEvent.status === 'pending') {
+        if (candidateEvent.status === 'pending' && !(candidateEvent as any).__deduped) {
           await notifyPendingCandidate(projectId, candidateEvent as any, event);
         }
 

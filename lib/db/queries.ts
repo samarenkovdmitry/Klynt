@@ -187,7 +187,9 @@ export async function createCandidateEvent(event: Omit<CandidateEvent, 'id' | 'c
         .eq('project_id', event.project_id)
         .eq('raw_event_id', event.raw_event_id)
         .single();
-      if (existing) return existing;
+      // Flag the row so callers can tell a fresh insert from a retry — the
+      // Slack card for a pending candidate must fire once, not per attempt.
+      if (existing) return Object.assign(existing, { __deduped: true });
     }
     throw error;
   }
