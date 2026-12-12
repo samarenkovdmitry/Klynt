@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createIntegration, getProject } from '@/lib/db/queries';
+import { createIntegration, getProject, getIntegration } from '@/lib/db/queries';
 import { getSessionUser } from '@/lib/api-auth';
 import { encryptToken } from '@/lib/crypto';
 import { backfillSlack } from '@/lib/backfill';
@@ -107,11 +107,20 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${baseUrl}/integrations?error=forbidden`);
     }
 
+    // Reconnecting (e.g. to pick up a new scope) must not wipe the channel
+    // selection and consent flags the user already configured — keep them.
+    const existing = await getIntegration(projectId, 'slack').catch(() => null);
+    const priorConfig = existing?.config || {};
+
     await createIntegration({
       project_id: projectId,
       source: 'slack',
       access_token_encrypted: encryptToken(tokenData.access_token),
       config: {
+        channel_ids: priorConfig.channel_ids,
+        channel_names: priorConfig.channel_names,
+        channels_updated_at: priorConfig.channels_updated_at,
+        import_history: priorConfig.import_history,
         team_id: tokenData.team?.id,
         team_name: tokenData.team?.name,
         channel: tokenData.incoming_webhook?.channel,
