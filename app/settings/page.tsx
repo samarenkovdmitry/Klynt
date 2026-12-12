@@ -588,6 +588,15 @@ export default function SettingsPage() {
                 {creatingKey ? t('settings.creating') : t('settings.createKey')}
               </button>
             </form>
+
+            <div className="mt-4 border-t border-line-soft pt-4">
+              <p className="text-xs font-medium text-ink">{t('settings.apiUsage')}</p>
+              <pre className="mt-2 overflow-x-auto rounded-lg bg-fill px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-secondary">curl -H "Authorization: Bearer klynt_…" \
+  {typeof window !== 'undefined' ? window.location.origin : 'https://klynt.one'}/api/v1/decisions</pre>
+              <pre className="mt-2 overflow-x-auto rounded-lg bg-fill px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-secondary">claude mcp add klynt --transport http \
+  {typeof window !== 'undefined' ? window.location.origin : 'https://klynt.one'}/api/mcp \
+  --header "Authorization: Bearer klynt_…"</pre>
+            </div>
           </div>
         </section>
 

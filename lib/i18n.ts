@@ -440,6 +440,7 @@ const en: Dict = {
   'settings.legal': 'Legal',
   'settings.apiAccess': 'API access',
   'settings.apiAccessHint': 'Read-only keys for agents and scripts — GET /api/v1/decisions.',
+  'settings.apiUsage': 'Usage',
   'settings.apiKeyName': 'Key name',
   'settings.apiKeyPlaceholder': 'e.g. CI bot',
   'settings.createKey': 'Create key',
