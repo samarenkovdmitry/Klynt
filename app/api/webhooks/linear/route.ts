@@ -4,6 +4,7 @@ import { createRawEvent, getIntegrationsByLinearOrg, updateIntegrationLastSync }
 import { triggerEventProcessing } from '@/lib/trigger-processing';
 import { decryptToken } from '@/lib/crypto';
 import { isContentExcluded } from '@/lib/filters';
+import { isKlyntComment } from '@/lib/linear-notify';
 
 // Linear-Signature: hex HMAC-SHA256 of the raw body with the webhook secret
 // generated when the webhook was created.
@@ -101,6 +102,8 @@ function buildEventContent(type: string, action: string, data: any, updatedFrom:
     if (action !== 'create') return null;
     const issueId = data.issue?.identifier || 'issue';
     const body = (data.body || '').trim();
+    // Klynt's own write-back comments must not loop back as candidates.
+    if (isKlyntComment(body)) return null;
     return body ? `Comment on ${issueId}: ${body}` : `Comment on ${issueId}`;
   }
 

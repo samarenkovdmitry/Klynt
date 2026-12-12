@@ -12,6 +12,7 @@ import {
 } from '@/lib/db/queries';
 import { interpretEvent, interpretEventBatch, detectConflicts, canonicalState, type AIInterpretation } from '@/lib/ai/event-processor';
 import { notifyConflict, notifyPendingCandidate } from '@/lib/slack-notify';
+import { notifyLinearConflict } from '@/lib/linear-notify';
 import { supabase } from '@/lib/db/supabase';
 
 // Events that should update project state
@@ -107,7 +108,7 @@ async function threadContextFor(projectId: string, event: any) {
 // confirmation must land on exactly the same rules.
 export async function applyCandidateToFacts(
   projectId: string,
-  rawEvent: { id: string; timestamp: any },
+  rawEvent: { id: string; timestamp: any; source?: string; source_event_id?: string; metadata?: any },
   candidateEvent: { id: string; subject: string; action?: string; event_type: string; confidence: number },
   interpretation: AIInterpretation,
   projectFacts: any[],
@@ -158,11 +159,11 @@ export async function applyCandidateToFacts(
     });
     out.conflictsDetected++;
     // Slack card with action buttons — a conflict is only useful if a human
-    // can actually answer it where they already are.
-    await notifyConflict(projectId, created as any, rawEvent, {
-      current: existingFact?.current_state,
-      proposed: interpretation.action,
-    });
+    // can actually answer it where they already are. Linear gets a comment
+    // on the ticket that drifted from the decision.
+    const notifyDetail = { current: existingFact?.current_state, proposed: interpretation.action };
+    await notifyConflict(projectId, created as any, rawEvent, notifyDetail);
+    await notifyLinearConflict(projectId, created as any, rawEvent, notifyDetail);
   }
 
   // A request remains a proposal even at high confidence. It never mutates

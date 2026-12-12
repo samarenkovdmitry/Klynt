@@ -23,7 +23,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     const { data: raw } = await supabase
       .from('raw_events')
-      .select('id, timestamp')
+      .select('id, timestamp, source, source_event_id, metadata')
       .eq('id', candidate.raw_event_id)
       .single();
     if (!raw) return NextResponse.json({ error: 'Source event missing' }, { status: 404 });

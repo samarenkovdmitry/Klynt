@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
         }
         const { data: raw } = await supabase
           .from('raw_events')
-          .select('id, timestamp')
+          .select('id, timestamp, source, source_event_id, metadata')
           .eq('id', candidate.raw_event_id)
           .single();
         if (raw && STATE_CHANGING_EVENTS.includes(candidate.event_type)) {
