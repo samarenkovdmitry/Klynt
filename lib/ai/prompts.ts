@@ -65,7 +65,7 @@ Consider the context of who is speaking (if available):
 - Designer messages are typically about design changes
 - Developer messages are about implementation
 
-For Figma version updates, use the file name from metadata as the subject and treat the action as 'modify' unless it is the very first version of a new file.
+For Figma version updates, use the file name from metadata verbatim (including the extension) as the subject and treat the action as 'modify' unless it is the very first version of a new file.
 
 Return ONLY valid JSON with no additional text.`;
 
