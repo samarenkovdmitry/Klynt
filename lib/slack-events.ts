@@ -13,6 +13,12 @@ export function resolveSlackMessageEvent(slackEvent: any, eventTs?: string): Sla
   if (slackEvent.type !== 'message') return { kind: 'skip' };
   const edited = slackEvent.subtype === 'message_changed' ? slackEvent.message : null;
   if (slackEvent.subtype && !edited) return { kind: 'skip' };
+  // Bot-authored content — including edits of our own cards after a button
+  // click replaces them — must never enter the record: a "Confirmed by @x"
+  // card echoed back as an event is a feedback loop.
+  if (slackEvent.bot_id || edited?.bot_id || edited?.subtype === 'bot_message') {
+    return { kind: 'skip' };
+  }
   const text: string | undefined = edited?.text ?? slackEvent.text;
   if (!text) return { kind: 'skip' };
   if (edited) {
