@@ -42,17 +42,19 @@ set primary_event_id = r.keep_id
 from ranked r
 where f.primary_event_id = r.id and r.id <> r.keep_id;
 
-with ranked as (
+-- impact_recommendations can't be repointed: (project_id, source_event_id,
+-- decision_history_id) is unique, so a dupe's recommendation often already
+-- exists under the survivor. The candidate is being removed regardless —
+-- drop the rows anchored to it.
+delete from impact_recommendations i
+using (
   select id,
          first_value(id) over (
            partition by project_id, raw_event_id order by created_at, id
          ) as keep_id
   from candidate_events
   where raw_event_id is not null
-)
-update impact_recommendations i
-set source_event_id = r.keep_id
-from ranked r
+) r
 where i.source_event_id = r.id and r.id <> r.keep_id;
 
 delete from candidate_events a
