@@ -113,6 +113,44 @@ export async function notifyPendingCandidate(projectId: string, candidate: Candi
   }
 }
 
+// The same summary the email digest carries, posted to the project's watched
+// channel — the digest should land where the team already reads, not only in
+// an inbox.
+export async function notifySlackDigest(
+  project: { id: string; name: string; slug?: string },
+  summary: { headline: string; bullets: string[]; needsAttention: string[] },
+) {
+  try {
+    const url = `${SITE_URL}/project/${project.slug || project.id}`;
+    const blocks: any[] = [
+      { type: 'header', text: { type: 'plain_text', text: `📊 Klynt digest — ${project.name}`, emoji: true } },
+      { type: 'section', text: { type: 'mrkdwn', text: `*${summary.headline}*` } },
+    ];
+    if (summary.bullets?.length) {
+      blocks.push({ type: 'section', text: { type: 'mrkdwn', text: summary.bullets.map(b => `• ${b}`).join('\n') } });
+    }
+    if (summary.needsAttention?.length) {
+      blocks.push({
+        type: 'section',
+        text: { type: 'mrkdwn', text: `⚠️ *Needs attention:*\n${summary.needsAttention.map(b => `• ${b}`).join('\n')}` },
+      });
+    }
+    blocks.push({
+      type: 'actions',
+      elements: [{
+        type: 'button',
+        text: { type: 'plain_text', text: 'Open in Klynt', emoji: true },
+        url,
+        action_id: 'klynt_open_url',
+      }],
+    });
+    return await notify(project.id, undefined, `Klynt digest — ${project.name}: ${summary.headline}`, blocks);
+  } catch (error) {
+    console.error('notifySlackDigest failed:', error);
+    return false;
+  }
+}
+
 export async function notifyConflict(projectId: string, conflict: Conflict, rawEvent: any, detail?: { current?: string; proposed?: string }) {
   try {
     const body =

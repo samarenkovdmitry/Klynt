@@ -3,6 +3,7 @@ import { supabase } from '@/lib/db/supabase';
 import { getSessionUser, unauthorizedResponse } from '@/lib/api-auth';
 import { generateProjectSummary } from '@/lib/ai/summary-generator';
 import { sendDigestEmail } from '@/lib/send-digest-email';
+import { notifySlackDigest } from '@/lib/slack-notify';
 import { getSiteUrl } from '@/lib/site';
 
 // POST /api/jobs/digest
@@ -101,14 +102,19 @@ async function sendProjectDigest(project: { id: string; name: string; slug?: str
     }
   }
 
-  if (sent > 0) {
+  // Best-effort: a missing Slack integration or a failed post must not
+  // break the email digest.
+  const slackPosted = await notifySlackDigest(project, summary)
+    .catch(e => { console.error('Slack digest failed:', e); return false; });
+
+  if (sent > 0 || slackPosted) {
     await supabase
       .from('projects')
       .update({ last_digest_at: now })
       .eq('id', project.id);
   }
 
-  return { sent, failed: failures.length, recipients: recipients.length, events: recentEvents.length, since: sinceIso };
+  return { sent, failed: failures.length, recipients: recipients.length, slackPosted, events: recentEvents.length, since: sinceIso };
 }
 
 export async function POST(request: NextRequest) {
