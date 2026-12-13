@@ -31,6 +31,26 @@ const PUBLIC_PATHS = new Set([
   '/fonts',
 ])
 
+// Dev/design exploration pages — public in development, hidden in production
+// unless STUDY_PAGES=1 is set on the deployment env.
+const STUDY_PATHS = new Set([
+  '/brand-study',
+  '/story-study',
+  '/cta-study',
+  '/palette-study',
+  '/font-study',
+  '/asset-study',
+  '/email-study',
+  '/design-system',
+  '/cover-study',
+  '/clear-study',
+  '/error-study',
+  '/x-study',
+  '/lab',
+  '/audit-preview',
+  '/fonts',
+])
+
 function isPublicRoute(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true
   if (pathname.startsWith('/_next/')) return true
@@ -57,6 +77,14 @@ export async function middleware(request: NextRequest) {
   // Internal session headers are only ever set by updateSession —
   // always strip client-supplied values first, even on public routes.
   const requestHeaders = sanitizeInternalHeaders(request)
+
+  if (
+    STUDY_PATHS.has(request.nextUrl.pathname) &&
+    process.env.NODE_ENV === 'production' &&
+    !process.env.STUDY_PAGES
+  ) {
+    return new NextResponse('Not found', { status: 404 })
+  }
 
   if (isPublicRoute(request.nextUrl.pathname)) {
     return NextResponse.next({ request: { headers: requestHeaders } })
