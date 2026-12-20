@@ -51,7 +51,6 @@ const STUDY_PATHS = new Set([
   '/x-study',
   '/lab',
   '/audit-preview',
-  '/landing-v3',
   '/fonts',
 ])
 
