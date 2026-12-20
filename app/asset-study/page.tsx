@@ -404,7 +404,7 @@ export default function AssetStudy() {
         .as-pop { transform-box: fill-box; transform-origin: center; animation: asPop 2.6s ease-in-out infinite; }
       `}</style>
       <div className="mx-auto max-w-5xl">
-        <p className="text-xs font-medium uppercase tracking-[.14em] text-ink-faint">Klynt · asset study</p>
+        <p className="text-xs font-medium text-ink-faint">Klynt · asset study</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Ассеты для пустых/системных состояний</h1>
         <p className="mt-1 text-sm text-ink-muted">Палитра — Бордо/лёд, язык — плоские плоскости.</p>
 

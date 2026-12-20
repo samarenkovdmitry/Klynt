@@ -11,15 +11,13 @@ export default function RegisterPage() {
     <AuthSplitLayout
       intro={
         !sent && (
-          <div className="mb-8">
-            <p className="text-xs text-ink-faint">{t('auth.registerEyebrow')}</p>
-            <h1 className="mt-2 text-[26px] font-semibold tracking-[-0.02em] text-ink">{t('auth.registerTitle')}</h1>
-            <p className="mt-2 text-sm text-ink-muted">{t('auth.registerTagline')}</p>
+          <div>
+            <h1 className="text-xl font-semibold text-ink">{t('auth.registerTitle')}</h1>
           </div>
         )
       }
     >
-      <AuthForm mode="register" onSentChange={setSent} />
+      <AuthForm mode="register" flush onSentChange={setSent} />
     </AuthSplitLayout>
   )
 }

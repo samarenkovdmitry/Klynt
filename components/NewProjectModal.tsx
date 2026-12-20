@@ -55,69 +55,65 @@ export default function NewProjectModal({ open, onClose }: { open: boolean; onCl
 
   return (
     <div
-      className="share-backdrop-enter fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-black/30"
+      className="share-backdrop-enter fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-black/40"
       onClick={onClose}
     >
       <div className="pointer-events-none flex min-h-full items-center justify-center px-4">
+        <div className="pointer-events-auto relative my-auto w-full max-w-md">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-project-title"
-          className="pointer-events-auto my-auto w-full max-w-md rounded-card bg-white p-6 shadow-xl"
+          className="w-full animate-[menu-pop_.2s_cubic-bezier(.32,.72,0,1)] overflow-hidden rounded-[28px] bg-white shadow-float"
           onClick={(e) => e.stopPropagation()}
         >
-        <div className="flex items-center justify-between">
-          <h2 id="new-project-title" className="text-lg font-semibold text-ink">{t('newProject.title')}</h2>
+        <div className="flex items-start justify-between gap-3 px-7 pt-6">
+          <h2 id="new-project-title" className="text-xl font-semibold text-ink">{t('newProject.title')}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('auth.close')}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-ink-faint transition hover:bg-fill hover:text-ink-secondary"
+            className="icon-btn -mr-2 -mt-1.5"
           >
             <RiCloseLine size={20} />
           </button>
         </div>
-        <p className="mt-2 pr-8 text-sm text-ink-muted">
-          {t('newProject.sub')}
-        </p>
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label htmlFor="new-project-name" className="mb-1.5 block text-[13px] font-medium text-ink-muted">
-              {t('newProject.name')}
-            </label>
-            <input
-              id="new-project-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              placeholder={t('newProject.namePlaceholder')}
-              className="w-full rounded-lg border border-line bg-white px-4 py-3 text-[15px] text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
-            />
+        <form onSubmit={handleSubmit} className="mt-4">
+          <label htmlFor="new-project-name" className="sr-only">{t('newProject.name')}</label>
+          <input
+            id="new-project-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            placeholder={t('newProject.namePlaceholder')}
+            className="w-full border-b border-line-soft bg-transparent px-7 py-4 text-[15px] text-ink outline-none transition placeholder:text-ink-faint"
+          />
+          <label htmlFor="new-project-description" className="sr-only">{t('newProject.description')}</label>
+          <textarea
+            id="new-project-description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={`${t('newProject.descPlaceholder')} ${t('newProject.optional')}`}
+            rows={3}
+            className="w-full resize-none bg-transparent px-7 py-4 text-[15px] text-ink outline-none transition placeholder:text-ink-faint"
+          />
+          {error && <p role="alert" className="px-7 pt-3 text-sm text-red-600">{error}</p>}
+          <div className="mt-2 flex items-center justify-between gap-4 px-7 pb-6">
+            <p className="text-xs leading-snug text-ink-faint">
+              {t('newProject.sub')}
+            </p>
+            <button
+              type="submit"
+              disabled={creating}
+              className="flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {creating && <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />}
+              {creating ? t('newProject.creating') : t('newProject.create')}
+            </button>
           </div>
-          <div>
-            <label htmlFor="new-project-description" className="mb-1.5 block text-[13px] font-medium text-ink-muted">
-              {t('newProject.description')} <span className="font-normal text-ink-faint">{t('newProject.optional')}</span>
-            </label>
-            <textarea
-              id="new-project-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('newProject.descPlaceholder')}
-              rows={2}
-              className="w-full resize-none rounded-lg border border-line bg-white px-4 py-3 text-[15px] text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
-            />
-          </div>
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-          <button
-            type="submit"
-            disabled={creating}
-            className="!mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-3 text-[15px] font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {creating && <RiLoader4Line size={16} className="animate-spin" aria-hidden="true" />}
-            {creating ? t('newProject.creating') : t('newProject.create')}
-          </button>
         </form>
+        </div>
         </div>
       </div>
     </div>

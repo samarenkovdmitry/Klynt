@@ -29,7 +29,7 @@ export function LegalToc({ sections }: { sections: LegalSectionNav[] }) {
         <Link
           key={section.id}
           href={`#${section.id}`}
-          className={`rounded-lg px-2 py-2 text-[13px] font-medium transition hover:bg-fill hover:text-ink ${
+          className={`rounded-xl px-2.5 py-2 text-[13px] font-medium transition hover:bg-fill-soft hover:text-ink ${
             active === section.id ? 'bg-fill text-ink' : 'text-ink-faint'
           }`}
         >

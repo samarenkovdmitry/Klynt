@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" fill="none">
+  <defs>
+    <linearGradient id="ice" x1="-80" y1="140" x2="510" y2="650" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity=".02"/>
+      <stop offset=".48" stop-color="#FFFFFF" stop-opacity=".48"/>
+      <stop offset=".76" stop-color="#AFD7E7" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="80" y1="600" x2="330" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8EAFC4" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#84A8BE" stop-opacity=".17"/>
+      <stop offset=".96" stop-color="#FFFFFF" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity=".06"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="40" y1="1050" x2="420" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset=".65" stop-color="#FFFFFF" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="pearl" x1="1020" y1="80" x2="1630" y2="650" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset=".45" stop-color="#FFFFFF" stop-opacity=".46"/>
+      <stop offset=".68" stop-color="#F1D5E4" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#A5C8E2" stop-opacity=".23"/>
+    </linearGradient>
+    <linearGradient id="prism" x1="1270" y1="360" x2="1330" y2="395" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ADCFE7" stop-opacity="0"/>
+      <stop offset=".32" stop-color="#AFDCEB" stop-opacity=".3"/>
+      <stop offset=".48" stop-color="#FFFFFF" stop-opacity=".75"/>
+      <stop offset=".63" stop-color="#ECD1E6" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#F2D8C8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edgeL" x1="-50" y1="760" x2="450" y2="280" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset=".6" stop-color="#FFFFFF" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edgeR" x1="1070" y1="80" x2="1580" y2="870" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset=".4" stop-color="#FFFFFF" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="quietCenter">
+      <stop offset=".15" stop-color="#000000"/>
+      <stop offset=".48" stop-color="#777777"/>
+      <stop offset=".85" stop-color="#FFFFFF"/>
+    </radialGradient>
+    <mask id="periphery">
+      <rect width="1600" height="1000" fill="url(#quietCenter)"/>
+    </mask>
+    <filter id="softLight" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" seed="14" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+
+  <!-- Oversized facets continue beyond the viewport, like a crystal macro. -->
+  <g mask="url(#periphery)">
+    <path d="M-180-120 410-90 305 450-120 720Z" fill="url(#ice)"/>
+    <path d="M-120 720 305 450 128 1080-180 1080Z" fill="url(#silver)"/>
+    <path d="m305 450 105-540 185 780-467 390Z" fill="url(#glass)"/>
+    <path d="m-120 720 425-270 290 240-467 390Z" fill="url(#glass)" opacity=".55"/>
+    <path d="m-100 735 405-285 108-540" stroke="url(#edgeL)" stroke-width="14" filter="url(#softLight)"/>
+    <path d="m-100 735 405-285 108-540M305 450l290 240" stroke="url(#edgeL)" stroke-width="1.3"/>
+    <path d="m-80 704 375-265 96-495" stroke="url(#edgeL)" stroke-opacity=".35" stroke-width=".7"/>
+
+    <path d="m1090-100 630 20 20 670-452-214Z" fill="url(#pearl)"/>
+    <path d="m1090-100 198 476-285 355-35-450Z" fill="url(#pearl)" opacity=".6"/>
+    <path d="m1288 376 452 214-265 510-472-369Z" fill="url(#pearl)" opacity=".65"/>
+    <path d="m1115-90 199 469-285 366-26-14 285-355-198-476Z" fill="url(#prism)"/>
+    <path d="m1090-100 198 476 452 214M1288 376l-285 355" stroke="url(#edgeR)" stroke-width="12" filter="url(#softLight)"/>
+    <path d="m1090-100 198 476 452 214M1288 376l-285 355" stroke="url(#edgeR)" stroke-width="1.3"/>
+    <path d="m1107-100 200 472 433 200" stroke="url(#edgeR)" stroke-opacity=".4" stroke-width=".7"/>
+  </g>
+  <rect width="1600" height="1000" filter="url(#grain)" opacity=".025"/>
+</svg>

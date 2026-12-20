@@ -1,0 +1,86 @@
+.page {
+  min-height: 100vh;
+  background: #fafaf9;
+  color: #151a23;
+  font-family: 'TASA Explorer', var(--font-switzer), system-ui, sans-serif;
+  letter-spacing: -.01em;
+}
+.header { max-width: 1440px; margin: 0 auto; padding: 32px 32px 28px; }
+.back { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: #7b817e; }
+.back:hover { color: #151a23; }
+.eyebrow { margin-top: 48px; color: #8b918d; font-size: 11px; letter-spacing: .12em; }
+.header h1 { margin-top: 10px; font-size: clamp(28px, 3vw, 42px); font-weight: 600; line-height: 1.15; letter-spacing: -.035em; }
+.description { margin-top: 14px; max-width: 640px; color: #737b78; font-size: 15px; line-height: 1.6; }
+.navigation { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px max(24px, calc((100vw - 1376px) / 2)); border-block: 1px solid #e9eae7; background: rgb(250 250 249 / .94); backdrop-filter: blur(16px); }
+.anchors { display: flex; flex-wrap: wrap; gap: 6px; }
+.anchors a { border-radius: 10px; padding: 8px 10px; font-size: 12px; white-space: nowrap; transition: background .15s; }
+.anchors a:hover { background: #ededeb; }
+.anchors a span { margin-right: 4px; color: #969d98; }
+.toggle { flex-shrink: 0; border: 1px solid #e1e3df; border-radius: 10px; padding: 9px 12px; background: white; font-size: 12px; cursor: pointer; }
+.toggle:hover { background: #f1f2ef; }
+.page a:focus-visible, .toggle:focus-visible { outline: 2px solid #829fb1; outline-offset: 3px; }
+.gallery { max-width: 1440px; margin: 0 auto; padding: 40px 32px 80px; }
+.direction { scroll-margin-top: 120px; margin-bottom: 52px; }
+.caption { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 0 4px 18px; }
+.caption h2 { font-size: 21px; font-weight: 600; }
+.caption h2 span { color: #9aa19b; font-size: 15px; font-weight: 400; margin-right: 10px; }
+.caption p { margin-top: 6px; max-width: 680px; font-size: 13px; line-height: 1.5; color: #7c837e; }
+.material { flex-shrink: 0; font-size: 11px; color: #90988f; padding-bottom: 2px; }
+.scene { position: relative; isolation: isolate; overflow: hidden; min-height: 640px; border-radius: 24px; box-shadow: 0 8px 32px -20px rgb(33 44 55 / .22); background: radial-gradient(70% 55% at 12% 0%, rgb(169 200 218 / .8), transparent 70%), radial-gradient(65% 50% at 88% 12%, rgb(224 159 180 / .6), transparent 70%), radial-gradient(90% 60% at 50% 100%, rgb(255 255 255 / .75), transparent 75%), linear-gradient(160deg, #dbe6ee, #ede7ed 50%, #f4f1f0); }
+.art, .drawing, .grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.facets { background: url('/auth-crystal.svg') center / cover; opacity: .9; }
+.sceneNumber { position: absolute; bottom: 24px; left: 28px; color: #737e87; opacity: .6; font-size: 11px; letter-spacing: .1em; z-index: 2; }
+
+/* Landing hero preview — mirrors /landing-v3 markup */
+.hero { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; }
+.heroTop { display: flex; align-items: center; justify-content: space-between; padding: 18px 32px; }
+.heroLogo { height: 22px; width: auto; }
+.heroActions { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.heroLogin { min-height: 38px; display: inline-flex; align-items: center; border-radius: 11px; padding: 0 15px; font-weight: 500; color: #565e63; }
+.heroSignup { min-height: 38px; display: inline-flex; align-items: center; border-radius: 11px; padding: 0 15px; font-weight: 500; color: #fff; background: var(--accent, #151a23); }
+.heroContent { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 620px; margin: 0 auto; text-align: center; padding: 24px; }
+.heroTitle { font-size: clamp(30px, 3.4vw, 48px); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; }
+.heroSub { margin-top: 18px; max-width: 460px; font-size: 15px; line-height: 1.6; color: #565e63; }
+.capture { margin-top: 26px; display: flex; gap: 6px; padding: 6px; border-radius: 999px; background: #fff; box-shadow: 0 4px 16px rgb(21 26 35 / .09); width: 360px; max-width: 100%; }
+.captureInput { flex: 1; display: flex; align-items: center; padding: 0 16px; font-size: 13px; color: #929793; }
+.captureBtn { flex-shrink: 0; display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 500; color: #fff; background: var(--accent, #151a23); }
+.trust { margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; font-size: 12px; color: #8b918d; }
+.trustIcons { display: inline-flex; align-items: center; gap: 7px; }
+.trustLink { color: #151a23; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #c3c8c4; }
+.heroWatermark { display: none; }
+.heroFloatL, .heroFloatR { position: absolute; z-index: 1; display: flex; align-items: center; }
+.heroFloatL { left: 5%; top: 52%; }
+.heroFloatR { right: 5%; top: 64%; }
+.heroFloatL .floatPill { margin-left: -44px; padding-left: 54px; padding-right: 9px; }
+.heroFloatR .floatPill { margin-right: -44px; padding-right: 54px; }
+.floatAvatarWrap { position: relative; display: block; width: 52px; height: 52px; flex-shrink: 0; }
+.floatAvatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 2px 10px rgb(21 26 35 / .1); position: relative; z-index: 1; }
+.floatSrcBadge { position: absolute; z-index: 2; right: -5px; bottom: -5px; width: 21px; height: 21px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 6px rgb(21 26 35 / .18); }
+.floatPill { display: flex; align-items: center; gap: 7px; background: #fff; border-radius: 999px; padding: 9px 16px; box-shadow: 0 4px 16px rgb(21 26 35 / .09); font-size: 13px; white-space: nowrap; }
+.pillText { color: #565e63; }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 500; }
+.pillOk { background: #d1fae5; color: #065f46; }
+.pillMuted { background: #eef0ee; color: #565e63; }
+
+@media (max-width: 1150px) {
+  .heroFloatL, .heroFloatR { display: none; }
+}
+@media (max-width: 1100px) {
+  .material { display: none; }
+  .navigation { align-items: flex-start; }
+}
+@media (max-width: 640px) {
+  .header { padding: 24px 20px; }
+  .eyebrow { margin-top: 32px; }
+  .navigation { flex-direction: column; gap: 8px; padding: 10px 16px; }
+  .anchors { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
+  .anchors a { padding: 6px 8px; }
+  .toggle { padding: 6px 10px; }
+  .gallery { padding: 28px 12px 40px; }
+  .caption { padding-inline: 8px; }
+  .scene { min-height: 560px; border-radius: 20px; }
+  .heroTop { padding: 14px 18px; }
+  .heroContent { padding: 16px; }
+  .heroTitle { font-size: clamp(26px, 7vw, 34px); }
+  .heroSub { font-size: 13px; }
+}

@@ -61,7 +61,7 @@ function Specimen() {
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
       {/* Landing hero chunk */}
       <div>
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Landing hero</p>
+        <p className="mb-3 text-[11px] font-semibold text-ink-faint">Landing hero</p>
         <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-[44px] sm:leading-[1.05]">
           Know what your project actually decided.
         </h1>
@@ -80,7 +80,7 @@ function Specimen() {
 
       {/* Dashboard chunk */}
       <div>
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Dashboard</p>
+        <p className="mb-3 text-[11px] font-semibold text-ink-faint">Dashboard</p>
         <div className="rounded-card border border-line bg-fill-soft p-5">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-ink">Lunar mobile</h1>
@@ -139,7 +139,7 @@ function Specimen() {
           </div>
 
           <div className="mt-4">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-faint">Latest</p>
+            <p className="mb-2 text-xs font-semibold text-ink-faint">Latest</p>
             <div className="flex items-center gap-3 border-t border-line-soft py-2.5">
               <span className="flex-shrink-0 text-ink-faint"><RiEditLine size={14} /></span>
               <div className="min-w-0 flex-1">

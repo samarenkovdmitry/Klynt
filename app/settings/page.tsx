@@ -56,6 +56,7 @@ export default function SettingsPage() {
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteSent, setInviteSent] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [origin, setOrigin] = useState('https://klynt.one');
   const [saving, setSaving] = useState(false);
   const [person, setPerson] = useState({ name: '', email: '', role: 'pm' });
   const [savingProject, setSavingProject] = useState(false);
@@ -108,6 +109,7 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
+    setOrigin(window.location.origin);
     const queryProjectId = new URLSearchParams(window.location.search).get('projectId');
     fetch('/api/projects')
       .then(res => res.json())
@@ -314,7 +316,7 @@ export default function SettingsPage() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-app-bg">
+    <div className="tasa-root flex min-h-screen flex-col bg-app-bg" style={{ fontFamily: "'TASA Explorer', var(--font-switzer), sans-serif", letterSpacing: '-0.01em' }}>
       <TopNavigation
         projects={projects}
         selectedProjectId={selectedProjectId}
@@ -329,10 +331,10 @@ export default function SettingsPage() {
 
         <section className="mt-8">
           <div className="mb-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('settings.project')}</h2>
+            <h2 className="text-xs font-normal text-ink-faint">{t('settings.project')}</h2>
           </div>
           {projects.length > 0 ? (
-            <div className="rounded-card border border-line bg-white p-4">
+            <div className="rounded-card border border-line-soft bg-white p-5">
               <form onSubmit={handleSaveProject} className="space-y-4">
                 <div>
                   <label htmlFor="project-name" className="mb-1.5 block text-[13px] font-medium text-ink-muted">
@@ -343,7 +345,7 @@ export default function SettingsPage() {
                     type="text"
                     value={editProject.name}
                     onChange={(e) => setEditProject({ ...editProject, name: e.target.value })}
-                    className="w-full rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
+                    className="w-full rounded-xl border border-transparent bg-fill-soft px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-line focus:bg-white"
                     required
                   />
                 </div>
@@ -357,19 +359,19 @@ export default function SettingsPage() {
                       rows={3}
                       value={editProject.description}
                       onChange={(e) => setEditProject({ ...editProject, description: e.target.value })}
-                      className="w-full resize-none rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink sm:hidden"
+                      className="w-full resize-none rounded-xl border border-transparent bg-fill-soft px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-line focus:bg-white sm:hidden"
                     />
                     <input
                       type="text"
                       aria-label={`${t('settings.description')} ${t('newProject.optional')}`}
                       value={editProject.description}
                       onChange={(e) => setEditProject({ ...editProject, description: e.target.value })}
-                      className="hidden flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink sm:block"
+                      className="hidden flex-1 rounded-xl border border-transparent bg-fill-soft px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-line focus:bg-white sm:block"
                     />
                     <button
                       type="submit"
                       disabled={savingProject || !projectDirty}
-                      className={`self-end rounded-lg px-5 py-2.5 text-sm font-medium transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed sm:self-auto ${
+                      className={`self-end inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed sm:self-auto ${
                         projectDirty
                           ? 'bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
                           : 'bg-fill text-ink-faint'
@@ -386,14 +388,24 @@ export default function SettingsPage() {
           )}
         </section>
 
+        {selectedProjectId && (
+          <section className="mt-10">
+            <Link href={`/integrations?projectId=${selectedProjectId}`}
+              className="flex min-h-14 items-center justify-between gap-4 rounded-card border border-line-soft bg-white p-5 text-sm font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+              {t('settings.sources')}
+              <RiArrowRightSLine size={18} aria-hidden="true" />
+            </Link>
+          </section>
+        )}
+
         <section className="mt-10">
           <div className="mb-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('settings.people')}</h2>
+            <h2 className="text-xs font-normal text-ink-faint">{t('settings.people')}</h2>
           </div>
           {loading ? (
             <p className="text-sm text-ink-muted">{t('settings.loading')}</p>
           ) : (
-            <div className="rounded-card border border-line bg-white p-4 space-y-4">
+            <div className="rounded-card border border-line-soft bg-white p-5 space-y-4">
               <div className="space-y-2">
                 {team.map((tm) => (
                   <div key={tm.email} className="flex items-center gap-3 py-2">
@@ -441,13 +453,13 @@ export default function SettingsPage() {
                     placeholder="teammate@company.com"
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
-                    className="flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
+                    className="flex-1 rounded-xl border border-transparent bg-fill-soft px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-line focus:bg-white"
                     required
                   />
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {saving ? t('settings.sending') : t('settings.invite')}
                   </button>
@@ -457,7 +469,7 @@ export default function SettingsPage() {
               </form>
 
               <div className="border-t border-line-soft pt-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('settings.peopleDirectory')}</p>
+                <p className="text-xs font-normal text-ink-faint">{t('settings.peopleDirectory')}</p>
                 <p className="mt-1 mb-3 text-xs text-ink-muted">{t('settings.peopleHint')}</p>
                 <div className="divide-y divide-line-soft">
                   {members.length > 0 && (
@@ -488,7 +500,7 @@ export default function SettingsPage() {
                     placeholder={t('settings.name')}
                     value={person.name}
                     onChange={(e) => setPerson({ ...person, name: e.target.value })}
-                    className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
+                    className="rounded-xl border border-transparent bg-fill-soft px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-line focus:bg-white"
                     required
                   />
                   <input
@@ -496,14 +508,14 @@ export default function SettingsPage() {
                     placeholder={t('auth.email')}
                     value={person.email}
                     onChange={(e) => setPerson({ ...person, email: e.target.value })}
-                    className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
+                    className="rounded-xl border border-transparent bg-fill-soft px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-line focus:bg-white"
                     required
                   />
                   <div className="relative">
                     <select
                       value={person.role}
                       onChange={(e) => setPerson({ ...person, role: e.target.value })}
-                      className="w-full appearance-none rounded-lg border border-line bg-white pl-4 pr-9 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
+                      className="w-full appearance-none rounded-xl border border-transparent bg-fill-soft pl-4 pr-9 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-line focus:bg-white"
                     >
                       <option value="pm">{t('settings.role.pm')}</option>
                       <option value="designer">{t('settings.role.designer')}</option>
@@ -516,7 +528,7 @@ export default function SettingsPage() {
                   </div>
                   <button
                     type="submit"
-                    className="rounded-lg bg-fill px-5 py-2.5 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:bg-fill disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {t('settings.add')}
                   </button>
@@ -528,9 +540,9 @@ export default function SettingsPage() {
 
         <section className="mt-10">
           <div className="mb-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('settings.apiAccess')}</h2>
+            <h2 className="text-xs font-normal text-ink-faint">{t('settings.apiAccess')}</h2>
           </div>
-          <div className="rounded-card border border-line bg-white p-4">
+          <div className="rounded-card border border-line-soft bg-white p-5">
             <p className="text-xs text-ink-muted">{t('settings.apiAccessHint')}</p>
 
             {newKey && (
@@ -540,7 +552,7 @@ export default function SettingsPage() {
                   <code className="flex-1 select-all break-all rounded bg-white px-3 py-2 font-mono text-xs text-ink">{newKey}</code>
                   <button
                     onClick={handleCopyKey}
-                    className="shrink-0 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)]"
+                    className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
                   >
                     {copiedKey ? t('settings.copied') : t('settings.copy')}
                   </button>
@@ -578,12 +590,12 @@ export default function SettingsPage() {
                 onChange={(e) => setKeyName(e.target.value)}
                 placeholder={t('settings.apiKeyPlaceholder')}
                 aria-label={t('settings.apiKeyName')}
-                className="flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
+                className="flex-1 rounded-xl border border-transparent bg-fill-soft px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-line focus:bg-white"
               />
               <button
                 type="submit"
                 disabled={creatingKey}
-                className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {creatingKey ? t('settings.creating') : t('settings.createKey')}
               </button>
@@ -591,10 +603,10 @@ export default function SettingsPage() {
 
             <div className="mt-4 border-t border-line-soft pt-4">
               <p className="text-xs font-medium text-ink">{t('settings.apiUsage')}</p>
-              <pre className="mt-2 overflow-x-auto rounded-lg bg-fill px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-secondary">curl -H "Authorization: Bearer klynt_…" \
-  {typeof window !== 'undefined' ? window.location.origin : 'https://klynt.one'}/api/v1/decisions</pre>
-              <pre className="mt-2 overflow-x-auto rounded-lg bg-fill px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-secondary">claude mcp add klynt --transport http \
-  {typeof window !== 'undefined' ? window.location.origin : 'https://klynt.one'}/api/mcp \
+              <pre className="mt-2 overflow-x-auto rounded-xl bg-fill-soft px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-secondary">curl -H "Authorization: Bearer klynt_…" \
+  {origin}/api/v1/decisions</pre>
+              <pre className="mt-2 overflow-x-auto rounded-xl bg-fill-soft px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-secondary">claude mcp add klynt --transport http \
+  {origin}/api/mcp \
   --header "Authorization: Bearer klynt_…"</pre>
             </div>
           </div>
@@ -602,9 +614,9 @@ export default function SettingsPage() {
 
         <section className="mt-10">
           <div className="mb-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('settings.account')}</h2>
+            <h2 className="text-xs font-normal text-ink-faint">{t('settings.account')}</h2>
           </div>
-          <div className="rounded-card border border-line bg-white p-4">
+          <div className="rounded-card border border-line-soft bg-white p-5">
             {userEmail && <p className="text-sm text-ink">{userEmail}</p>}
             <form onSubmit={handleSetPassword} className="mt-3 flex items-end gap-3">
               <div className="flex-1">
@@ -616,7 +628,7 @@ export default function SettingsPage() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder={t('settings.newPassword')}
                   autoComplete="new-password"
-                  className="w-full rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-ink"
+                  className="w-full rounded-xl border border-transparent bg-fill-soft px-4 py-2.5 text-sm text-ink transition placeholder:text-ink-faint outline-none focus:border-line focus:bg-white"
                 />
                 {passwordMsg && (
                   <p role="alert" className={`mt-1.5 text-xs ${passwordMsg.ok ? 'text-emerald-600' : 'text-red-600'}`}>
@@ -627,7 +639,7 @@ export default function SettingsPage() {
               <button
                 type="submit"
                 disabled={passwordSaving || !newPassword}
-                className={`flex h-[42px] items-center justify-center rounded-lg px-5 text-sm font-medium transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed ${
+                className={`inline-flex min-h-10 items-center justify-center rounded-xl px-4 text-sm font-medium transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed ${
                   newPassword
                     ? 'bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
                     : 'bg-fill text-ink-faint'
@@ -652,9 +664,9 @@ export default function SettingsPage() {
 
         <section className="mt-10 sm:hidden">
           <div className="mb-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('settings.legal')}</h2>
+            <h2 className="text-xs font-normal text-ink-faint">{t('settings.legal')}</h2>
           </div>
-          <div className="rounded-card border border-line bg-white p-4">
+          <div className="rounded-card border border-line-soft bg-white p-5">
             <div className="flex flex-col">
               <Link href="/terms" className="flex items-center justify-between py-2.5 text-sm text-ink-secondary transition-colors hover:text-ink">{t('landing.terms')}<RiArrowRightSLine size={16} className="text-ink-ghost" /></Link>
               <Link href="/privacy" className="flex items-center justify-between border-t border-line-soft py-2.5 text-sm text-ink-secondary transition-colors hover:text-ink">{t('landing.privacy')}<RiArrowRightSLine size={16} className="text-ink-ghost" /></Link>
@@ -664,7 +676,7 @@ export default function SettingsPage() {
           </div>
         </section>
       </main>
-      <AppFooter />
+      <AppFooter center />
 
       {confirmDelete && (
         <ConfirmDialog

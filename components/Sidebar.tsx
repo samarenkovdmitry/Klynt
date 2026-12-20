@@ -150,7 +150,7 @@ export default function Sidebar({ projects, selectedProjectId, activeItem, onPro
         </div>
 
         <nav className="flex-1 space-y-1">
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">{t('sidebar.projects')}</p>
+          <p className="mb-2 px-3 text-[11px] font-normal text-ink-faint">{t('sidebar.projects')}</p>
           {loading && sortedProjects.length === 0 && (
             <div className="space-y-1">
               {[0, 1].map(i => (
@@ -246,7 +246,7 @@ export default function Sidebar({ projects, selectedProjectId, activeItem, onPro
               : '-translate-y-2 opacity-0 pointer-events-none'
           }`}
         >
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-faint">{t('sidebar.projects')}</p>
+          <p className="text-[11px] font-normal text-ink-faint">{t('sidebar.projects')}</p>
           <div className="mt-2 space-y-1">
             {loading && sortedProjects.length === 0 && [0, 1].map(i => (
               <div key={i} className="flex items-center gap-2 rounded-lg px-3 py-2">

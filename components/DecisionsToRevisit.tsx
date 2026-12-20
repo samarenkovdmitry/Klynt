@@ -9,7 +9,7 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 // Copy belongs to this experimental drawer surface; both deployments use it.
 const copy = {
   en: {
-    title: 'Decisions to revisit', intro: 'A recent change may affect earlier agreements in other areas.',
+    title: 'Decisions to revisit', intro: 'A recent change may affect earlier agreements.',
     target: 'Open area', previous: 'Earlier decision', newSignal: 'New signal', why: 'Why revisit', sources: 'Evidence and connection',
     event: 'New signal', connection: 'Dependency', reconsider: 'Reconsider', unrelated: 'Not related',
     marked: 'Marked for review', dismissed: 'Dismissed for this change', saving: 'Saving…',
@@ -31,16 +31,16 @@ const fmtDate = (iso: string) =>
 
 function Evidence({ evidence, quote }: { evidence: ImpactEvidence; quote: string }) {
   return (
-    <div className="rounded-lg border border-line-soft bg-white px-3 py-2">
+    <div className="rounded-xl bg-fill-soft px-3 py-2">
       <blockquote className="whitespace-pre-wrap text-xs leading-relaxed text-ink-secondary">{quote}</blockquote>
-      <div className="mt-2 flex flex-wrap gap-x-2 text-[11px] text-ink-muted">
+      <div className="mt-2 flex flex-wrap gap-x-2 text-xs text-ink-faint">
         {evidence.url ? (
           <a href={evidence.url} target="_blank" rel="noopener noreferrer" className="underline-offset-4 transition hover:text-ink hover:underline">
             {evidence.source} ↗
           </a>
         ) : <span>{evidence.source}</span>}
         {evidence.author && <span>{evidence.author}</span>}
-        <time dateTime={evidence.timestamp}>{fmtDate(evidence.timestamp)}</time>
+        <time dateTime={evidence.timestamp} className="tabular-nums">{fmtDate(evidence.timestamp)}</time>
       </div>
     </div>
   );
@@ -100,57 +100,58 @@ export default function DecisionsToRevisit({
   if (!active.length && !reviewed.length) return null;
 
   return (
-    <section aria-labelledby="impact-heading" className="rounded-panel border border-amber-200/80 bg-amber-50/40 p-4">
-      <h3 id="impact-heading" className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-        {C.title}
-        {active.length > 0 && (
-          <span className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1 text-[11px] font-semibold leading-none text-amber-800">{active.length}</span>
-        )}
+    <section aria-labelledby="impact-heading" className="-mx-6 border-t border-line-soft px-6 py-5">
+      <h3 id="impact-heading" className="text-xs font-normal text-ink-faint">
+        {active.length > 0
+          ? `${active.length} ${active.length === 1 ? 'decision' : 'decisions'} to revisit`
+          : C.title}
       </h3>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{C.intro}</p>
+      <p className="mt-4 text-xs leading-relaxed text-ink-faint">{C.intro}</p>
       {error && <div role="alert" className="mt-3 text-xs text-red-700">{error}</div>}
-      <div className="mt-3 space-y-3">
-        {active.map(r => <article key={r.id} className="rounded-lg border border-line bg-white p-3">
-          <button type="button" onClick={() => onOpenFact(r.targetFactId)} title={C.target}
-            className="inline-flex items-center gap-1 text-left text-sm font-semibold text-ink underline-offset-4 transition hover:underline">
-            {capitalize(r.targetSubject)}
-            <RiArrowRightUpLine size={13} className="shrink-0" />
-          </button>
-          <p className="mt-3 text-[11px] font-medium text-ink-muted">{C.previous}</p>
-          <blockquote className="mt-1 text-sm leading-relaxed text-ink-secondary">{r.assumptionQuote}</blockquote>
-          <p className="mt-3 text-[11px] font-medium text-ink-muted">{C.newSignal}</p>
-          <blockquote className="mt-1 text-sm leading-relaxed text-ink-secondary">{r.eventQuote}</blockquote>
-          <p className="mt-3 text-[11px] font-medium text-ink-muted">{C.why}</p>
-          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{r.reason}</p>
-          <details className="mt-3 text-xs">
-            <summary className="cursor-pointer text-ink-muted transition hover:text-ink">{C.sources}</summary>
-            <div className="mt-2 space-y-2">
-              <p className="text-ink-muted">{C.connection}: {r.dependency}</p>
-              <p className="font-medium text-ink-secondary">{C.previous}</p>
+      <div className="mt-1 divide-y divide-line-soft">
+        {active.map(r => <article key={r.id} className="py-4 first:pt-0 last:pb-0">
+          {r.targetFactId === factId ? (
+            <p className="text-sm leading-5 text-ink">{capitalize(r.targetSubject)}</p>
+          ) : (
+            <button type="button" onClick={() => onOpenFact(r.targetFactId)} title={C.target}
+              className="inline-flex items-center gap-1 text-left text-sm leading-5 text-ink underline-offset-4 transition hover:underline">
+              {capitalize(r.targetSubject)}
+              <RiArrowRightUpLine size={13} className="shrink-0 text-ink-faint" />
+            </button>
+          )}
+          <p className="mt-3.5 text-xs text-ink-faint">{C.previous}</p>
+          <blockquote className="mt-1.5 rounded-2xl rounded-tl-sm bg-fill-soft px-3.5 py-2.5 text-sm leading-relaxed text-ink">{r.assumptionQuote}</blockquote>
+          <p className="mt-3.5 text-xs text-ink-faint">{C.newSignal}</p>
+          <blockquote className="mt-1.5 rounded-2xl rounded-tl-sm bg-fill-soft px-3.5 py-2.5 text-sm leading-relaxed text-ink">{r.eventQuote}</blockquote>
+          <p className="mt-3.5 text-xs text-ink-faint">{C.why}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{r.reason}</p>
+          <details className="mt-3.5 text-xs">
+            <summary className="cursor-pointer text-ink-faint transition hover:text-ink-secondary">{C.sources}</summary>
+            <div className="mt-2.5 space-y-2.5">
+              <p className="text-ink-faint">{C.connection}: {r.dependency}</p>
               <Evidence evidence={r.decisionEvidence} quote={r.assumptionQuote} />
-              <p className="font-medium text-ink-secondary">{C.event}</p>
               <Evidence evidence={r.eventEvidence} quote={r.eventQuote} />
             </div>
           </details>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2">
             <button type="button" disabled={!!busy}
               onClick={() => submit({ id: r.id, review: 'reconsider' }, r.id)}
-              className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] disabled:opacity-50">
+              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50">
               {busy === r.id ? C.saving : C.reconsider}
             </button>
             <button type="button" disabled={!!busy}
               onClick={() => submit({ id: r.id, review: 'not_related' }, r.id)}
-              className="rounded-lg border border-line px-3 py-2 text-xs text-ink-secondary disabled:opacity-50">{C.unrelated}</button>
+              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50">{C.unrelated}</button>
           </div>
         </article>)}
       </div>
-      {reviewed.length > 0 && <details className="mt-3 text-xs text-ink-muted">
-        <summary className="cursor-pointer">{C.reviewed} · {reviewed.length}</summary>
-        <ul className="mt-2 space-y-2">
+      {reviewed.length > 0 && <details className="mt-4 text-xs text-ink-faint">
+        <summary className="cursor-pointer transition hover:text-ink-secondary">{C.reviewed} · {reviewed.length}</summary>
+        <ul className="mt-2.5 space-y-1.5">
           {reviewed.map(r => <li key={r.id}>{r.targetSubject} — {r.review === 'reconsider' ? C.marked : C.dismissed}</li>)}
         </ul>
       </details>}
-      <p className="mt-3 text-[11px] leading-relaxed text-ink-faint">{C.advisory}</p>
+      <p className="mt-4 text-xs leading-relaxed text-ink-faint">{C.advisory}</p>
     </section>
   );
 }

@@ -153,6 +153,7 @@ export async function GET(request: NextRequest) {
       { data: candidateLinks, error: candError },
       { data: periodCandidates, error: periodCandError },
       { data: recentCandidates, error: recentCandError },
+      { data: pendingCandidates, error: pendingCandError },
     ] = await Promise.all([
       conflictSubjects.length > 0
         ? supabase
@@ -179,6 +180,12 @@ export async function GET(request: NextRequest) {
       recentRawIds.length > 0
         ? supabase.from('candidate_events').select().in('raw_event_id', recentRawIds)
         : Promise.resolve({ data: [] as any[], error: null }),
+      supabase
+        .from('candidate_events')
+        .select('*, raw:raw_events(source, author_id, content, timestamp, metadata)')
+        .eq('project_id', projectId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false }),
     ]);
 
     if (candError) throw candError;
@@ -186,6 +193,7 @@ export async function GET(request: NextRequest) {
     if (referencedError) throw referencedError;
     if (periodCandError) throw periodCandError;
     if (recentCandError) throw recentCandError;
+    if (pendingCandError) throw pendingCandError;
 
     const allConflictEvents = [...(conflictingEvents || []), ...(referencedEvents || [])]
       .filter((e, i, arr) => arr.findIndex(x => x.id === e.id) === i);
@@ -205,17 +213,34 @@ export async function GET(request: NextRequest) {
     const factBySubject = new Map((facts || []).map(f => [normSubject(f.subject), f]));
     const conflictEventById = new Map(allConflictEvents.map(e => [e.id, e]));
 
+    const channelNameById = new Map<string, string>();
+    for (const integration of (integrations || [])) {
+      const ids: string[] = integration.config?.channel_ids || [];
+      const names: string[] = integration.config?.channel_names || [];
+      ids.forEach((id, i) => { if (names[i]) channelNameById.set(id, names[i]); });
+    }
+
+    const channelNameFor = (metadata: any) =>
+      metadata?.channel_name || channelNameById.get(metadata?.channel_id || metadata?.channel) || null;
+
     const enrichedConflicts = (conflicts || []).map(c => {
       const linkedFact = (c.previous_fact_id && factById.get(c.previous_fact_id))
         || factBySubject.get(normSubject(c.subject));
+      // An explicit conflict reference wins over a newer, unrelated message.
+      // Legacy conflicts without a reference retain their existing fallback.
+      const proposed = c.new_event_id
+        ? conflictEventById.get(c.new_event_id) || null
+        : latestEventBySubject.get(normSubject(c.subject)) || null;
+      if (proposed) {
+        const meta = typeof proposed.raw?.metadata === 'string' ? JSON.parse(proposed.raw.metadata) : proposed.raw?.metadata;
+        proposed.channel_name = channelNameFor(meta);
+        proposed.author_avatar = meta?.author?.avatar_url || null;
+        proposed.source_url = buildSourceUrl(proposed.raw?.source || null, meta);
+      }
       return {
         ...c,
         currentState: linkedFact?.current_state || null,
-        // An explicit conflict reference wins over a newer, unrelated message.
-        // Legacy conflicts without a reference retain their existing fallback.
-        proposedEvent: c.new_event_id
-          ? conflictEventById.get(c.new_event_id) || null
-          : latestEventBySubject.get(normSubject(c.subject)) || null,
+        proposedEvent: proposed,
       };
     });
 
@@ -254,7 +279,7 @@ export async function GET(request: NextRequest) {
     }
 
     const rawEventIdsToFetch = [...new Set([...evidenceRawEventIds, ...candidateRawEventMap.values()])];
-    const rawEventMap = new Map<string, { source: string | null; author: string | null; content: string | null; metadata: any; source_url: string | null }>();
+    const rawEventMap = new Map<string, { source: string | null; author: string | null; avatar_url: string | null; content: string | null; metadata: any; source_url: string | null }>();
     if (rawEventIdsToFetch.length > 0) {
       const { data: rawEventsForHistory, error: rawHistError } = await supabase
         .from('raw_events')
@@ -267,6 +292,7 @@ export async function GET(request: NextRequest) {
         rawEventMap.set(r.id, {
           source: r.source,
           author: metadata?.author?.name || r.author_id,
+          avatar_url: metadata?.author?.avatar_url || null,
           content: r.content,
           metadata,
           source_url: buildSourceUrl(r.source, metadata),
@@ -281,8 +307,10 @@ export async function GET(request: NextRequest) {
         ...h,
         source: raw?.source || null,
         author: raw?.author || null,
+        avatar_url: raw?.avatar_url || null,
         content: raw?.content || null,
         source_url: raw?.source_url || null,
+        channel_name: channelNameFor(raw?.metadata),
       };
     });
 
@@ -306,7 +334,7 @@ export async function GET(request: NextRequest) {
       const recentTimestamps = new Map(allRawEvents.map(r => [r.id, r.timestamp]));
       const recentSources = new Map(allRawEvents.map(r => {
         const metadata = typeof r.metadata === 'string' ? JSON.parse(r.metadata) : r.metadata;
-        return [r.id, { source: r.source, author: metadata?.author?.name || r.author_id }];
+        return [r.id, { source: r.source, author: metadata?.author?.name || r.author_id, avatar_url: metadata?.author?.avatar_url || null }];
       }));
 
       const recentDetails = new Map(allRawEvents.map(r => {
@@ -316,13 +344,16 @@ export async function GET(request: NextRequest) {
 
       recentEvents = (recentCandidates || []).map(e => {
         const raw = recentDetails.get(e.raw_event_id);
+        const meta = raw?.metadata || {};
         return {
           ...e,
           source_timestamp: recentTimestamps.get(e.raw_event_id),
           source: recentSources.get(e.raw_event_id)?.source,
           author: recentSources.get(e.raw_event_id)?.author,
+          avatar_url: recentSources.get(e.raw_event_id)?.avatar_url || null,
           content: raw?.content,
           source_url: buildSourceUrl(recentSources.get(e.raw_event_id)?.source || null, raw?.metadata),
+          channel_name: channelNameFor(meta),
         };
       }).sort((a, b) => new Date(b.source_timestamp || b.created_at).getTime() - new Date(a.source_timestamp || a.created_at).getTime());
     }
@@ -330,6 +361,7 @@ export async function GET(request: NextRequest) {
     const lastReadAt = readState?.last_read_at || null;
     const lastReadMs = lastReadAt ? new Date(lastReadAt).getTime() : null;
     const updatesSinceRead = recentEvents.filter((e: any) => {
+      if (e.status === 'pending') return false;
       if (!lastReadMs) return true;
       const time = new Date(e.source_timestamp || e.created_at).getTime();
       return time > lastReadMs;
@@ -364,6 +396,23 @@ export async function GET(request: NextRequest) {
       conflicts: enrichedConflicts || [],
       recentEvents: recentEvents || [],
       updatesSinceRead,
+      pendingCandidates: (pendingCandidates || []).map((e: any) => {
+        const metadata = typeof e.raw?.metadata === 'string' ? JSON.parse(e.raw.metadata) : e.raw?.metadata;
+        return {
+          id: e.id,
+          subject: e.subject,
+          action: e.action,
+          event_type: e.event_type,
+          confidence: e.confidence,
+          reason: e.reason,
+          created_at: e.created_at,
+          source: e.raw?.source || null,
+          author: metadata?.author?.name || e.raw?.author_id || null,
+          channel_name: channelNameFor(metadata),
+          content: e.raw?.content || null,
+          timestamp: e.raw?.timestamp || null,
+        };
+      }),
       read: {
         lastReadAt,
         lastVisitedAt: readState?.last_visited_at || null,

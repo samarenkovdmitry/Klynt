@@ -216,7 +216,7 @@ export default function LandingV2() {
           <Link
             href="/register"
             onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); setAuthMode('register') } }}
-            className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] shadow-sm transition hover:bg-[var(--accent-hover)] hover:shadow"
+            className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] shadow-sm transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] hover:shadow"
           >
             {t('landing.signup')}
           </Link>

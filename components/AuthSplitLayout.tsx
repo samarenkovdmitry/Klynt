@@ -1,12 +1,11 @@
 'use client'
 
-// Split layout for auth pages: promo card with brand artwork on desktop,
-// compact centered form on mobile. Shared by /login and /register.
+// Centered auth pages with a quiet crystal backdrop. Shared by /login and /register.
 
 import Link from 'next/link'
 import { logoSrc } from '@/lib/market'
 import { t } from '@/lib/i18n'
-import LayerArtwork from '@/components/LayerArtwork'
+import { RiArrowLeftSLine } from '@remixicon/react'
 
 export function AuthSplitLayout({
   intro,
@@ -16,39 +15,44 @@ export function AuthSplitLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-white px-5 pb-5 pt-4 md:px-6 md:pb-6">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between py-2">
-        <Link href="/" aria-label="Klynt home">
-          <img src={logoSrc()} alt="Klynt" className="h-6 w-auto" />
-        </Link>
-        <Link href="/" className="text-sm text-ink-faint transition hover:text-ink">
-          &larr; {t('auth.backHome')}
+    <div className="tasa-root flex min-h-screen flex-col bg-white px-5 pb-5 pt-4 md:px-6 md:pb-6" style={{ fontFamily: "'TASA Explorer', var(--font-switzer), system-ui, sans-serif", letterSpacing: '-0.01em' }}>
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center py-2">
+        <Link href="/" className="inline-flex items-center gap-0.5 text-sm text-ink-faint transition hover:text-ink">
+          <RiArrowLeftSLine size={17} aria-hidden="true" />
+          {t('auth.backHome')}
         </Link>
       </header>
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 pt-4 lg:grid-cols-[1.05fr_1fr]">
-        {/* Promo card — desktop only */}
-        <aside
-          className="relative hidden overflow-hidden rounded-panel lg:block"
-          style={{ background: 'var(--accent-surface)' }}
-        >
-          <div className="relative p-10 xl:p-12">
-            <h2 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink xl:text-[30px]">
-              {t('auth.promoLine1')}
-              <br />
-              {t('auth.promoLine2')}
-            </h2>
-            <p className="mt-2 max-w-[320px] text-sm leading-relaxed text-ink-muted">{t('auth.promoNote')}</p>
-          </div>
-          <div className="absolute bottom-0 right-0 h-[72%] translate-x-[12%] [&>svg]:h-full [&>svg]:w-auto">
-            <LayerArtwork side="right" />
-          </div>
-        </aside>
+      {/* Full-bleed brand background — whole screen */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+        style={{
+          background: [
+            'radial-gradient(70% 55% at 12% 0%, rgba(169,200,218,0.8), transparent 70%)',
+            'radial-gradient(65% 50% at 88% 12%, rgba(224,159,180,0.6), transparent 70%)',
+            'radial-gradient(90% 60% at 50% 100%, rgba(255,255,255,0.75), transparent 75%)',
+            'linear-gradient(160deg, #DBE6EE 0%, #EDE7ED 50%, #F4F1F0 100%)',
+          ].join(', '),
+        }}
+      >
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-60 sm:opacity-90"
+          style={{ backgroundImage: "url('/auth-crystal.svg')" }}
+        />
+      </div>
 
-        {/* Form column */}
-        <section className="flex items-center justify-center py-10">
-          <div className="w-full max-w-[380px]">
-            {intro}
+      <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center pt-4">
+        <Link href="/" aria-label="Klynt home" className="inline-block">
+          <img src={logoSrc()} alt="Klynt" className="h-6 w-auto" />
+        </Link>
+        <p className="mt-5 text-center text-sm text-ink-faint">
+          {t('auth.promoNote')}
+        </p>
+
+        <section className="mt-5 flex w-full items-center justify-center pb-10 pt-4">
+          <div className="w-full max-w-[420px] overflow-hidden rounded-[28px] bg-white shadow-float">
+            {intro && <div className="px-7 pt-6">{intro}</div>}
             {children}
           </div>
         </section>

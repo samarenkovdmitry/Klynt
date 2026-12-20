@@ -27,14 +27,14 @@ interface Integration {
 // What Klynt reads / never does / how to leave — collapsed behind a quiet
 // disclosure on unconnected cards so the OAuth screen isn't the first place
 // a user learns the scope, without three identical panels on the page.
-function TrustList({ source }: { source: string }) {
+function TrustList({ source, tight = false }: { source: string; tight?: boolean }) {
   const rows = [
     { icon: <RiEyeLine size={13} />, label: t('trust.reads'), text: t(`trust.${source}.reads`) },
     { icon: <RiForbidLine size={13} />, label: t('trust.never'), text: t(`trust.${source}.never`) },
     { icon: <RiDeleteBinLine size={13} />, label: t('trust.exit'), text: t('trust.exitText') },
   ];
   return (
-    <details className="group mt-2.5">
+    <details className={`group ${tight ? '' : 'mt-2.5'}`}>
       <summary className="inline-flex cursor-pointer items-center gap-1 text-xs text-ink-muted transition-colors hover:text-ink-secondary [&::-webkit-details-marker]:hidden">
         {t('trust.summary')}
         <RiArrowDownSLine size={14} className="transition-transform group-open:rotate-180" />
@@ -115,7 +115,7 @@ function PrivacyPanel({ projectId, integration, onChanged, defaultOpen = false }
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={t('integrations.privacy.placeholder')}
-            className="mt-3 w-full rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink placeholder:text-ink-faint outline-none transition focus:border-ink"
+            className="mt-3 w-full rounded-xl border border-line-soft bg-white px-3 py-2 text-xs text-ink placeholder:text-ink-faint outline-none transition focus:border-line"
           />
           {saveErr && <p role="alert" className="mt-2 text-[11px] text-red-600">{saveErr}</p>}
           <div className="mt-3 flex items-start justify-between gap-3">
@@ -123,7 +123,7 @@ function PrivacyPanel({ projectId, integration, onChanged, defaultOpen = false }
             <button
               onClick={save}
               disabled={busy}
-              className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="shrink-0 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.slack.save')}
             </button>
@@ -254,12 +254,12 @@ function FigmaWatchPanel({ projectId, integration, onChanged }: {
               value={fileUrl}
               onChange={(e) => setFileUrl(e.target.value)}
               placeholder={t('integrations.figma.filePlaceholder')}
-              className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink placeholder:text-ink-faint outline-none transition focus:border-ink"
+              className="min-w-0 flex-1 rounded-xl border border-line-soft bg-white px-3 py-2 text-xs text-ink placeholder:text-ink-faint outline-none transition focus:border-line"
             />
             <button
               onClick={watch}
               disabled={busy || !fileUrl.trim()}
-              className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.figma.watch')}
             </button>
@@ -379,7 +379,7 @@ function SlackChannelsPanel({ projectId, integration, onChanged }: {
             <button
               onClick={save}
               disabled={busy}
-              className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="shrink-0 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.slack.save')}
             </button>
@@ -489,7 +489,7 @@ function LinearTeamsPanel({ projectId, integration, onChanged }: {
             <button
               onClick={save}
               disabled={busy}
-              className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="shrink-0 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.linear.save')}
             </button>
@@ -524,6 +524,10 @@ function TelegramConnectPanel({ integration, onChanged, busy, manualToken, onCon
     return () => clearInterval(id);
   }, [integration, chatBound, onChanged]);
 
+  if (!integration && !manualToken) {
+    return null;
+  }
+
   return (
     <div className="mt-3 rounded-panel bg-fill-soft px-4 py-3">
       {integration ? (
@@ -541,7 +545,7 @@ function TelegramConnectPanel({ integration, onChanged, busy, manualToken, onCon
                   href={deepLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)]"
+                  className="rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
                 >
                   {t('integrations.telegram.addToChat', { bot: botUsername })}
                 </a>
@@ -554,7 +558,7 @@ function TelegramConnectPanel({ integration, onChanged, busy, manualToken, onCon
             </>
           )}
         </div>
-      ) : manualToken ? (
+      ) : (
         <>
           <div className="flex gap-2">
             <input
@@ -562,12 +566,12 @@ function TelegramConnectPanel({ integration, onChanged, busy, manualToken, onCon
               onChange={(e) => setToken(e.target.value)}
               placeholder={t('integrations.telegram.tokenPlaceholder')}
               type="password"
-              className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink placeholder:text-ink-faint outline-none transition focus:border-ink"
+              className="min-w-0 flex-1 rounded-xl border border-line-soft bg-white px-3 py-2 text-xs text-ink placeholder:text-ink-faint outline-none transition focus:border-line"
             />
             <button
               onClick={() => onConnect(token.trim())}
               disabled={busy || !token.trim()}
-              className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.connect')}
             </button>
@@ -576,10 +580,6 @@ function TelegramConnectPanel({ integration, onChanged, busy, manualToken, onCon
             {t('integrations.telegram.howto')}
           </p>
         </>
-      ) : (
-        <p className="text-[11px] text-ink-faint">
-          {t('integrations.telegram.howtoShared')}
-        </p>
       )}
     </div>
   );
@@ -721,7 +721,7 @@ export default function IntegrationsPage() {
   // full controls live in the settings drawer.
   const scopeText = (source: string, integration: Integration): string => {
     const cfg = integration.config || {};
-    if (source === 'figma') return cfg.file_name || t('integrations.figma.noFile');
+    if (source === 'figma') return cfg.file_name ? t('integrations.figma.oneFile') : t('integrations.figma.noFile');
     if (source === 'slack') {
       const n = (cfg.channel_ids || []).length;
       return n
@@ -736,7 +736,7 @@ export default function IntegrationsPage() {
     }
     if (source === 'telegram') {
       return cfg.chat_id
-        ? t('integrations.telegram.tracking', { chat: cfg.chat_title || 'chat' })
+        ? cfg.chat_title || 'chat'
         : t('integrations.telegram.waiting');
     }
     return '';
@@ -745,8 +745,10 @@ export default function IntegrationsPage() {
   const statusParts = (source: string, integration: Integration): string[] => [
     integration.status === 'active' ? t('integrations.connected') : integration.status,
     scopeText(source, integration),
-    `${t('integrations.lastSync')} ${formatDate(integration.last_sync_at)}`,
-    integration.event_count ? t('integrations.imported', { count: integration.event_count }) : '',
+    integration.event_count ? t(integration.event_count === 1 ? 'integrations.event' : 'integrations.events', { count: integration.event_count }) : '',
+    integration.last_sync_at
+      ? `${t('integrations.synced')} ${formatDate(integration.last_sync_at)}`
+      : t('integrations.notSynced'),
   ].filter(Boolean);
 
   const renderMeta = (parts: string[]) => parts.map((part, i) => (
@@ -759,7 +761,7 @@ export default function IntegrationsPage() {
   const renderStatusMeta = (source: string, integration: Integration) => {
     const parts = statusParts(source, integration);
     return (
-      <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink-muted">
+      <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-secondary">
         <span className="group relative flex shrink-0" aria-label={parts[0]}>
           <span className={`h-2 w-2 rounded-full ${integration.status === 'active' ? 'bg-green-500' : 'bg-amber-500'}`} />
           <span className="pointer-events-none absolute -top-7 left-0 z-10 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] font-medium text-white opacity-0 transition group-hover:opacity-100">
@@ -777,7 +779,7 @@ export default function IntegrationsPage() {
     : undefined;
 
   return (
-    <div className="flex min-h-screen flex-col bg-app-bg">
+    <div className="tasa-root flex min-h-screen flex-col bg-app-bg" style={{ fontFamily: "'TASA Explorer', var(--font-switzer), sans-serif", letterSpacing: '-0.01em' }}>
       <TopNavigation
         projects={projects}
         selectedProjectId={selectedProjectId}
@@ -828,18 +830,16 @@ export default function IntegrationsPage() {
                 return (
                   <div
                     key={service.source}
-                    className="rounded-card border border-line bg-white p-4"
+                    className="rounded-card border border-line-soft bg-white p-5"
                   >
                     <div className="flex items-center justify-between gap-4">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-fill-soft">
-                        <BrandIcon source={service.source} size={22} className="h-[22px] w-[22px]" />
-                      </div>
+                    <div className="flex min-w-0 items-center gap-4">
+                      <BrandIcon source={service.source} size={26} className="h-[26px] w-[26px] shrink-0" />
                       <div className="min-w-0">
                         <p className="font-medium text-ink">{service.name}</p>
                         {integration
                           ? renderStatusMeta(service.source, integration)
-                          : <p className="text-xs leading-snug text-ink-muted">{t(`integrations.${service.source}.desc`)}</p>}
+                          : <p className="text-[13px] leading-snug text-ink-muted">{t(`integrations.${service.source}.desc`)}</p>}
                       </div>
                     </div>
                     {integration && chatBound ? (
@@ -848,17 +848,17 @@ export default function IntegrationsPage() {
                           <a
                             href={`/api/integrations/${service.source}/connect?project_id=${selectedProjectId}`}
                             onClick={() => track('integration_connect_clicked', { source: service.source })}
-                            className="rounded-lg bg-fill px-5 py-2.5 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:bg-fill"
+                            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink"
                           >
                             {t('integrations.reconnect')}
                           </a>
                         )}
                         <button
                           onClick={() => setSettingsSource(service.source)}
-                          className={`rounded-lg px-4 py-2.5 text-sm font-medium transition duration-200 active:scale-[0.98] ${
+                          className={`inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition duration-200 active:scale-[0.98] ${
                             needsSetup
                               ? 'bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
-                              : 'bg-fill text-ink-secondary hover:bg-fill'
+                              : 'border border-line bg-white text-ink-secondary hover:border-line-strong hover:text-ink'
                           }`}
                         >
                           {needsSetup ? t('integrations.slack.pickChannels') : t('integrations.configure')}
@@ -868,7 +868,7 @@ export default function IntegrationsPage() {
                       <a
                         href={`/api/integrations/${service.source}/connect?project_id=${selectedProjectId}`}
                         onClick={() => track('integration_connect_clicked', { source: service.source })}
-                        className="shrink-0 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
+                        className="shrink-0 inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
                       >
                         {t('integrations.connect')}
                       </a>
@@ -876,7 +876,7 @@ export default function IntegrationsPage() {
                       <button
                         onClick={() => connectTelegram()}
                         disabled={telegramBusy}
-                        className="shrink-0 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                        className="shrink-0 inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
                       >
                         {t('integrations.connect')}
                       </button>
@@ -884,7 +884,6 @@ export default function IntegrationsPage() {
                       <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />
                     ) : null}
                     </div>
-                    {!integration && <TrustList source={service.source} />}
                     {/* Telegram binding is an active flow — stays on the card
                         until the chat is linked; afterwards it moves to the drawer */}
                     {service.source === 'telegram' && selectedProjectId && !chatBound && (
@@ -896,24 +895,23 @@ export default function IntegrationsPage() {
                         onConnect={connectTelegram}
                       />
                     )}
+                    {!integration && <TrustList source={service.source} />}
                   </div>
                 );
               })}
 
               {AVAILABLE.some((s) => !s.implemented) && (
-                <div className="rounded-card border border-line bg-white p-4">
-                  <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-faint">
+                <div className="rounded-card border border-line-soft bg-white p-5">
+                  <p className="mb-3 text-xs font-normal text-ink-faint">
                     {t('integrations.comingSoon')}
                   </p>
                   <div className="divide-y divide-line-soft">
                     {AVAILABLE.filter((s) => !s.implemented).map((service) => (
-                      <div key={service.source} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-fill-soft">
-                          <BrandIcon source={service.source} size={22} className="h-[22px] w-[22px]" />
-                        </div>
+                      <div key={service.source} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+                        <BrandIcon source={service.source} size={26} className="h-[26px] w-[26px] shrink-0" />
                         <div className="min-w-0">
                           <p className="font-medium text-ink">{service.name}</p>
-                          <p className="text-xs leading-snug text-ink-muted">{t(`integrations.${service.source}.desc`)}</p>
+                          <p className="text-[13px] leading-snug text-ink-muted">{t(`integrations.${service.source}.desc`)}</p>
                         </div>
                       </div>
                     ))}
@@ -924,7 +922,7 @@ export default function IntegrationsPage() {
           </>
         )}
       </main>
-      <AppFooter />
+      <AppFooter center />
 
       {settingsSource && drawerIntegration && selectedProjectId && (
         <div className="share-backdrop-enter fixed inset-0 z-[45] bg-black/30" onClick={() => setSettingsSource(null)} />
@@ -932,33 +930,34 @@ export default function IntegrationsPage() {
       {/* Clip container keeps the off-canvas sheet from extending page scroll */}
       <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
         <div
-          className={`pointer-events-auto absolute inset-x-2 bottom-2 max-h-[85vh] overflow-y-auto overscroll-y-none rounded-card bg-white p-6 shadow-2xl transition-transform duration-300 ease-out lg:left-auto lg:top-2 lg:right-2 lg:bottom-2 lg:max-h-none lg:w-full lg:max-w-md ${
+          className={`pointer-events-auto absolute inset-x-2 bottom-2 max-h-[85vh] transition-transform duration-300 ease-out lg:inset-y-2 lg:left-auto lg:right-2 lg:max-h-none lg:w-full lg:max-w-md ${
             settingsSource && drawerIntegration
               ? 'translate-y-0 lg:translate-x-0'
               : 'translate-y-full lg:translate-x-full lg:translate-y-0'
           }`}
           aria-hidden={!(settingsSource && drawerIntegration)}
         >
+          {settingsSource && drawerIntegration && (
+            <button onClick={() => setSettingsSource(null)} aria-label={t('auth.close')}
+              className="absolute -top-11 left-1/2 z-10 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full bg-white text-ink-secondary shadow-float transition hover:text-ink lg:-left-11 lg:top-5 lg:translate-x-0">
+              <RiCloseLine size={18} />
+            </button>
+          )}
+          <div className="h-full max-h-[inherit] overflow-y-auto overscroll-y-none rounded-card bg-white p-6 shadow-2xl">
           <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line-strong lg:hidden" />
           {settingsSource && drawerService && drawerIntegration && selectedProjectId && (
             <>
               <div className="flex items-start justify-between">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-fill-soft">
-                    <BrandIcon source={settingsSource} size={22} className="h-[22px] w-[22px]" />
-                  </div>
+                <div className="flex min-w-0 items-center gap-4">
+                  <BrandIcon source={settingsSource} size={26} className="h-[26px] w-[26px] shrink-0" />
                   <div className="min-w-0">
                     <h2 className="font-semibold text-ink">{drawerService.name}</h2>
                     {renderStatusMeta(settingsSource, drawerIntegration)}
                   </div>
                 </div>
-                <button onClick={() => setSettingsSource(null)} aria-label={t('auth.close')}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-faint transition hover:bg-fill hover:text-ink-secondary">
-                  <RiCloseLine size={20} />
-                </button>
               </div>
 
-              <div className="mt-5 space-y-3 border-t border-line-soft pt-4">
+              <div className="mt-5 space-y-3">
                 {settingsSource === 'figma' && (
                   <FigmaWatchPanel
                     projectId={selectedProjectId}
@@ -998,9 +997,9 @@ export default function IntegrationsPage() {
                   />
                 )}
                 {settingsSource === 'figma' && (
-                  <div>
-                    <p className="mb-2 text-xs font-medium text-ink-secondary">{t('integrations.accessData')}</p>
-                    <TrustList source="figma" />
+                  <div className="mt-6">
+                    <p className="text-xs font-medium text-ink-secondary">{t('integrations.accessData')}</p>
+                    <TrustList source="figma" tight />
                   </div>
                 )}
               </div>
@@ -1010,7 +1009,7 @@ export default function IntegrationsPage() {
                   <a
                     href={`/api/integrations/${settingsSource}/connect?project_id=${selectedProjectId}`}
                     onClick={() => track('integration_connect_clicked', { source: settingsSource })}
-                    className="text-xs font-medium text-ink-secondary hover:text-ink"
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink"
                   >
                     {t('integrations.reconnect')}
                   </a>
@@ -1019,13 +1018,14 @@ export default function IntegrationsPage() {
                 )}
                 <button
                   onClick={() => setDisconnectTarget(settingsSource)}
-                  className="text-xs font-medium text-ink-faint transition hover:text-red-600"
+                  className="inline-flex min-h-10 items-center rounded-xl pl-4 py-2 text-sm font-medium text-ink-faint transition duration-200 active:scale-[0.98] hover:text-red-600"
                 >
                   {t('integrations.disconnect')}
                 </button>
               </div>
             </>
           )}
+          </div>
         </div>
       </div>
 

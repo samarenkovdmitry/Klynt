@@ -182,7 +182,7 @@ export default function ClearStudy() {
   return (
     <main className="min-h-screen bg-[#f6f5f4] px-8 py-12">
       <div className="mx-auto max-w-5xl">
-        <p className="text-xs font-medium uppercase tracking-[.14em] text-ink-faint">Klynt · clear study</p>
+        <p className="text-xs font-medium text-ink-faint">Klynt · clear study</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Метка «всё чисто» — варианты</h1>
         <p className="mt-1 text-sm text-ink-muted">Метафора: лента/стопка вычитанных элементов + диск с галочкой. A — текущее в проде.</p>
 

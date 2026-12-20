@@ -15,14 +15,28 @@
   --color-ink:             #151A23;
   --color-ink-secondary:   #4F5652;
   --color-ink-muted:       #636A66;
-  --color-ink-faint:       #6E746F;
+  --color-ink-faint:       #8B908A;
   --color-ink-ghost:       #B6B9B3;
+
+  /* Status palette — muted tints derived from the planes colors
+     (#3B1523 / #A9C8DA / #E09FB4), not stock Tailwind hues. */
+  --color-status-wait:     #E06700;
+  --color-status-wait-bg:  #FFEEDC;
+  --color-status-ok:       #0E9D5F;
+  --color-status-ok-bg:    #DCF5E7;
+  --color-status-info:     #0D8FD6;
+  --color-status-info-bg:  #DEF0FC;
+  --color-unread:          #1FA9F4;
+  --color-status-ok-dot:   #23BE6C;
+  --color-status-wait-dot: #F5A61E;
+  --color-status-bad:      #E2444D;
+  --color-status-bad-bg:   #FFE9EA;
 
   /* Radius system: card = surfaces (cards, modals, drawers),
      panel = floating layers (popovers, menus, inset blocks).
      Controls keep rounded-lg, chips/pills keep rounded-full. */
-  --radius-card:           1rem;
-  --radius-panel:          0.75rem;
+  --radius-card:           1.25rem;
+  --radius-panel:          1.25rem;
 
   /* Floating panels: no border — the faint 1px ambient ring gives edge
      definition on white AND gray fills, the deeper layers carry elevation. */
@@ -55,6 +69,7 @@ html {
      between long (scrolling) and short pages. */
   scrollbar-gutter: stable;
 }
+
 
 /* Off-canvas elements (e.g. the project context drawer) must not widen the
    page — clip horizontal overflow at the document level without creating a
@@ -172,7 +187,81 @@ input:-webkit-autofill:focus {
   transition: background-color 5000s ease-in-out 0s;
 }
 
+/* The native search-field clear button renders as an alien blue glyph. */
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+}
+
 
 
 @keyframes sheet-up { from { transform: translateY(32px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Drawer panels: slide up on mobile, in from the right on desktop. */
+@keyframes drawer-in-y { from { transform: translateY(48px); } to { transform: translateY(0); } }
+@keyframes drawer-in-x { from { transform: translateX(48px); } to { transform: translateX(0); } }
+.drawer-panel { animation: drawer-in-y .28s cubic-bezier(.32,.72,0,1); }
+@media (min-width: 1024px) { .drawer-panel { animation-name: drawer-in-x; } }
+/* Cross-fact navigation inside the drawer: content slides with direction. */
+@keyframes fact-in-fwd { from { transform: translateX(24px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fact-in-back { from { transform: translateX(-24px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+/* `translate`/`scale` props animate alongside Tailwind's own translate utility
+   (v4 uses the individual property, not transform) — keeps centering intact. */
+@keyframes menu-pop {
+  from { opacity: 0; transform: translateY(-6px); scale: 0.97; }
+  to { opacity: 1; transform: translateY(0); scale: 1; }
+}
+
+/* Quiet icon button: soft squircle with a whisper of fill.
+   Shared by modal and drawer close buttons. */
+.icon-btn {
+  display: inline-flex;
+  height: 32px;
+  width: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink-faint);
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.icon-btn:active {
+  transform: scale(0.95);
+}
+.icon-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--color-ink-secondary);
+}
+.icon-btn:disabled {
+  opacity: 0.5;
+}
+.icon-btn:focus-visible {
+  outline: 2px solid var(--color-line-strong);
+}
+
+/* Quiet scrollbar for the project feed: hidden until hovered. */
+.feed-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.feed-scroll:hover {
+  scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
+}
+.feed-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.feed-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+.feed-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.14);
+}
+
+/* TASA Explorer trial on /project — its tabular figures (tnum) are serifed;
+   disable the feature inside the scope so dates keep the normal digits. */
+.tasa-root .tabular-nums {
+  font-variant-numeric: normal;
+}

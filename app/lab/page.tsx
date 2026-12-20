@@ -58,14 +58,14 @@ export default function LabIndex() {
           <code className="rounded bg-fill px-1 text-[12px]">robots.ts</code>.
         </p>
 
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-wide text-ink-faint">
+        <h2 className="mt-10 text-sm font-semibold text-ink-faint">
           Стади ({STUDIES.length})
         </h2>
         <div className="mt-2">
           {STUDIES.map((s) => <Row key={s.href} {...s} />)}
         </div>
 
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-wide text-ink-faint">
+        <h2 className="mt-10 text-sm font-semibold text-ink-faint">
           Мёртвые роуты ({DEAD.length})
         </h2>
         <div className="mt-2">

@@ -3,7 +3,12 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
+
 import "./globals.css";
+import "@fontsource/tasa-explorer/400.css";
+import "@fontsource/tasa-explorer/500.css";
+import "@fontsource/tasa-explorer/600.css";
+import "@fontsource/tasa-explorer/700.css";
 import { rootMetadata } from "@/lib/seo";
 import RouteProgress from "@/components/RouteProgress";
 import Toaster from "@/components/Toaster";

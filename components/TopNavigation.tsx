@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { RiArrowDownSLine, RiDashboardLine, RiPlugLine, RiSettings3Line } from '@remixicon/react';
+import { RiArrowDownSLine, RiArrowLeftSLine, RiPlugLine, RiSettingsLine } from '@remixicon/react';
 import { createClient } from '@/lib/supabase/client';
 import { signalRouteStart } from '@/components/RouteProgress';
 import NewProjectModal from '@/components/NewProjectModal';
-import Avatar from '@/components/Avatar';
 import { FigmaIcon, SlackIcon, LinearIcon, TelegramIcon } from '@/components/icons/BrandIcons';
 import { t, tp } from '@/lib/i18n';
 import { logoMarkSrc } from '@/lib/market';
@@ -34,13 +33,21 @@ const SOURCE_NAMES: Record<string, string> = { slack: 'Slack', figma: 'Figma', l
 
 export default function TopNavigation({ projects, selectedProjectId, activeItem, onProjectChange, loading, integrations }: NavigationProps) {
   const [createOpen, setCreateOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [scrolled, setScrolled] = useState(false);
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const [sourceMenuOpen, setSourceMenuOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const projectMenu = useRef<HTMLDetailsElement>(null);
-  const userMenu = useRef<HTMLDetailsElement>(null);
   const sourceMenu = useRef<HTMLDetailsElement>(null);
   const router = useRouter();
   const [connections, setConnections] = useState<NonNullable<NavigationProps['integrations']> | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (integrations !== undefined) return;
@@ -60,14 +67,11 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
     .filter(connection => connection.project_id === selectedProjectId)
     .map(connection => [connection.source, connection])).values()];
   const hasSourceIssue = sources.some(source => source.status !== 'active');
-  const sourcesLabel = sources.length
-    ? `${t('settings.sources')}: ${sources.map(source => `${SOURCE_NAMES[source.source] || source.source}${source.status !== 'active' ? ` (${t('nav.sourceIssue')})` : ''}`).join(', ')}`
-    : sourceData === null ? t('settings.sources') : t('nav.connectSources');
 
   useEffect(() => {
     createClient().auth.getUser().then(({ data: { user } }) => setUserEmail(user?.email ?? null));
     const closeMenus = (event: PointerEvent | KeyboardEvent) => {
-      for (const ref of [projectMenu, userMenu, sourceMenu]) {
+      for (const ref of [projectMenu, sourceMenu]) {
         const menu = ref.current;
         if (!menu?.open) continue;
         if (event instanceof KeyboardEvent) {
@@ -94,15 +98,16 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
     return selectedProjectId ? `${path}?projectId=${selectedProjectId}` : path;
   };
   const visibleProjects = [...projects]
-    .sort((a, b) => Number(Boolean(a.is_demo) || a.name.startsWith('Sample ·')) - Number(Boolean(b.is_demo) || b.name.startsWith('Sample ·')))
-    .filter(project => project.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+    .sort((a, b) =>
+      (b.unresolved_count || 0) - (a.unresolved_count || 0)
+      || Number(Boolean(a.is_demo) || a.name.startsWith('Sample ·')) - Number(Boolean(b.is_demo) || b.name.startsWith('Sample ·')));
   const selectProject = (project: Project) => {
     if (projectMenu.current) projectMenu.current.open = false;
     if (onProjectChange) onProjectChange(project.id);
     else { signalRouteStart(); router.push(project.slug ? `/project/${project.slug}` : `/project?projectId=${project.id}`); }
   };
   const navClass = (active: boolean) =>
-    `inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-fill ${active ? 'bg-fill font-medium text-ink' : 'text-ink-secondary'}`;
+    `inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-xl px-2 text-sm transition-colors hover:bg-black/[0.06] ${active ? 'bg-black/[0.06] font-medium text-ink' : 'text-ink-secondary'}`;
 
   const formatRelative = (date?: string | null) => {
     if (!date) return t('integrations.never');
@@ -125,40 +130,44 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full shrink-0 border-b border-line bg-white">
-        <nav aria-label={t('nav.workspace')} className="mx-auto flex h-16 w-full max-w-[1400px] items-center gap-4 px-3 sm:gap-6 sm:px-8">
-          <Link href={pageHref('/project')} className="shrink-0" aria-label="Klynt">
+      <header className={`sticky top-0 z-40 w-full shrink-0 transition-colors ${scrolled ? 'bg-white/80 backdrop-blur-md' : 'bg-transparent'}`}>
+        <nav aria-label={t('nav.workspace')} className="grid h-16 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center justify-self-start">
+          <Link href={pageHref('/project')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-strong" aria-label={`Klynt — ${t('nav.dashboard')}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logoMarkSrc()} alt="Klynt" className="h-7 w-7" />
+            <img src={logoMarkSrc()} alt="Klynt" className="h-6 w-6" />
           </Link>
-          <details ref={projectMenu} className="group relative -ml-2 min-w-0" onToggle={event => {
-            if (event.currentTarget.open) {
-              setQuery('');
-              if (userMenu.current) userMenu.current.open = false;
-            }
-          }}>
-            <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg pl-3 pr-2 text-sm font-medium text-ink transition-colors hover:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 [&::-webkit-details-marker]:hidden">
-              <span className="max-w-[32vw] truncate sm:max-w-[260px]">{selectedProject?.name || t('sidebar.projects')}</span>
-              <RiArrowDownSLine size={15} className="shrink-0 text-ink-faint transition-transform group-open:rotate-180" />
+          {activeItem !== 'project' && selectedProjectId && (
+            <Link href={pageHref('/project')} aria-label={t('nav.backToProject')} title={t('nav.backToProject')}
+              className="ml-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-xl pl-2 pr-3.5 text-sm text-ink-secondary transition-colors hover:bg-black/[0.06] hover:text-ink">
+              <RiArrowLeftSLine size={17} aria-hidden="true" />
+              <span className="max-sm:hidden">{t('nav.backToProject')}</span>
+            </Link>
+          )}
+          </div>
+          <div className="flex min-w-0 items-center justify-self-center">
+          <details ref={projectMenu} className="group relative min-w-0" onToggle={event => setProjectMenuOpen(event.currentTarget.open)}>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-xl pl-3.5 pr-2.5 text-base font-medium text-ink outline-none transition-colors hover:bg-black/[0.06] focus-visible:bg-black/[0.06] [&::-webkit-details-marker]:hidden">
+              <span className="max-w-[50vw] truncate sm:max-w-[360px]">{selectedProject?.name || t('sidebar.projects')}</span>
+              <RiArrowDownSLine size={17} className="shrink-0 text-ink-faint transition-transform group-open:rotate-180" />
             </summary>
+            {projectMenuOpen && (
+            <>
             <div
               aria-hidden="true"
               onPointerDown={() => { if (projectMenu.current) projectMenu.current.open = false }}
-              className="fixed inset-0 z-40 hidden bg-black/30 group-open:max-sm:block group-open:max-sm:animate-[sheet-fade_.2s_ease-out]"
+              className="fixed inset-0 z-40 hidden bg-black/30 max-sm:block max-sm:animate-[sheet-fade_.2s_ease-out]"
             />
-            <div className="absolute left-0 top-full z-50 mt-2 w-[min(320px,calc(100vw-110px))] rounded-panel bg-white p-2 shadow-float max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:animate-[sheet-up_.28s_cubic-bezier(.32,.72,0,1)] max-sm:p-3">
+            <div className="absolute left-1/2 top-full z-50 mt-2 w-80 -translate-x-1/2 rounded-panel bg-white p-2 shadow-float sm:animate-[menu-pop_.18s_cubic-bezier(.32,.72,0,1)] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:translate-x-0 max-sm:animate-[sheet-up_.28s_cubic-bezier(.32,.72,0,1)] max-sm:p-3">
               <div aria-hidden="true" className="mx-auto mb-2 hidden h-1 w-9 rounded-full bg-line max-sm:block" />
-              {(projects.length >= 8 || query.length > 0) && <input aria-label={t('nav.searchProjects')} placeholder={t('nav.searchProjects')} value={query}
-                onChange={event => setQuery(event.target.value)}
-                className="mb-2 w-full rounded-lg border border-line bg-fill-soft px-3 py-2 text-sm outline-none focus:border-ink-muted" />}
-              <div className="max-h-[50vh] overflow-y-auto">
+              <div className="max-h-[120px] overflow-y-auto">
                 {loading && projects.length === 0 && <div className="skeleton-shimmer m-2 h-8 rounded" />}
                 {visibleProjects.map(project => (
                   <button key={project.id} onClick={() => selectProject(project)} aria-current={project.id === selectedProjectId ? 'page' : undefined}
-                    className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-fill focus-visible:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 ${project.id === selectedProjectId ? 'bg-fill-soft font-semibold text-ink' : 'text-ink-secondary'}`}>
+                    className={`flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-fill focus-visible:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong ${project.id === selectedProjectId ? 'font-semibold text-ink' : 'text-ink-secondary'}`}>
                     <span className="min-w-0 flex-1 truncate">{project.name}</span>
                     {!!project.unresolved_count && (
-                      <span className="shrink-0 text-xs font-normal tabular-nums text-ink-faint"
+                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-black/[0.07] px-1.5 text-[11px] font-medium leading-none tabular-nums text-ink-secondary"
                         title={t('dashboard.needsAttentionCount', { count: project.unresolved_count })}>
                         <span aria-hidden="true">{project.unresolved_count}</span>
                         <span className="sr-only">{t('dashboard.needsAttentionCount', { count: project.unresolved_count })}</span>
@@ -168,120 +177,105 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
                 ))}
                 {!loading && visibleProjects.length === 0 && <p className="px-3 py-4 text-xs text-ink-muted">{t('nav.noProjects')}</p>}
               </div>
-              <div className="mt-2">
+              <div className="mt-1.5 border-t border-line-soft pt-2.5">
                 <button onClick={() => { if (projectMenu.current) projectMenu.current.open = false; setCreateOpen(true); }}
-                  className="flex min-h-10 w-full items-center justify-center rounded-lg bg-fill px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600">
+                  className="flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--accent)] px-3 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
                   {t('sidebar.newProject')}
                 </button>
               </div>
             </div>
+            </>
+            )}
           </details>
-          <nav aria-label={t('nav.projectSections')} className="hidden items-center gap-1 md:flex">
-            {([
-              ['project', '/project', t('nav.dashboard')],
-              ['integrations', '/integrations', t('nav.sources')],
-              ['settings', '/settings', t('settings.title')],
-            ] as const).map(([key, href, label]) => (
-              <Link key={key} href={pageHref(href)} aria-current={activeItem === key ? 'page' : undefined}
-                className={`${navClass(activeItem === key)} px-3`}>
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
-            {selectedProjectId && (
-              sources.length ? (
-                <details ref={sourceMenu} className="group relative" onToggle={event => {
-                  if (event.currentTarget.open) {
-                    if (projectMenu.current) projectMenu.current.open = false;
-                    if (userMenu.current) userMenu.current.open = false;
-                  }
-                }}>
-                  <summary className={`relative cursor-pointer list-none [&::-webkit-details-marker]:hidden ${navClass(false)}`} aria-label={sourcesLabel} title={sourcesLabel}>
-                    <span className="flex items-center gap-2" aria-hidden="true">
-                      {sources.slice(0, 3).map(({ source }) => (
-                        <span key={source} className="flex h-6 w-6 items-center justify-center">{sourceGlyph(source)}</span>
-                      ))}
-                    </span>
-                    {sources.length > 3 && <span aria-hidden="true">+{sources.length - 3}</span>}
-                    {hasSourceIssue && <span className="sr-only">{t('nav.sourceIssue')}</span>}
-                  </summary>
-                  <div
-                    aria-hidden="true"
-                    onPointerDown={() => { if (sourceMenu.current) sourceMenu.current.open = false }}
-                    className="fixed inset-0 z-40 hidden bg-black/30 group-open:max-sm:block group-open:max-sm:animate-[sheet-fade_.2s_ease-out]"
-                  />
-                  <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-panel bg-white p-2 shadow-float max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:animate-[sheet-up_.28s_cubic-bezier(.32,.72,0,1)] max-sm:p-3">
-                    <div aria-hidden="true" className="mx-auto mb-2 hidden h-1 w-9 rounded-full bg-line max-sm:block" />
-                    {sources.map(connection => (
-                      <div key={connection.source} className="flex items-center gap-2.5 rounded-lg px-3 py-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center">{sourceGlyph(connection.source)}</span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-ink">{SOURCE_NAMES[connection.source] || connection.source}</p>
-                          <p className={`text-xs ${connection.status !== 'active' ? 'text-amber-700' : 'text-ink-muted'}`}>
-                            {connection.status !== 'active'
-                              ? t('nav.sourceIssue')
-                              : <>{t('integrations.connected')}<span className="mx-1" aria-hidden="true">·</span>{t('integrations.lastSync')} {formatRelative(connection.last_sync_at)}</>}
-                          </p>
+          </div>
+          <div className="flex items-center justify-self-end">
+            {(() => {
+              const latestSyncAt = (sourceData || []).reduce<string | null>(
+                (acc, c) => (c.last_sync_at && (!acc || c.last_sync_at > acc) ? c.last_sync_at : acc), null);
+              return latestSyncAt ? (
+                <span className="mr-3.5 text-xs text-ink-faint max-sm:hidden" aria-hidden="true">
+                  {t('integrations.synced')} {formatRelative(latestSyncAt)}
+                </span>
+              ) : null;
+            })()}
+            <details ref={sourceMenu} className="group relative" onToggle={event => {
+              setSourceMenuOpen(event.currentTarget.open);
+              if (event.currentTarget.open && projectMenu.current) projectMenu.current.open = false;
+            }}>
+              <summary className="relative flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl outline-none transition duration-150 active:scale-[0.95] hover:bg-black/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-strong [&::-webkit-details-marker]:hidden" aria-label={t('nav.projectSettings')} title={t('nav.projectSettings')}>
+                <RiSettingsLine size={22} className="text-ink" aria-hidden="true" />
+                {hasSourceIssue && <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-status-wait-dot" />}
+                {hasSourceIssue && <span className="sr-only">{t('nav.sourceIssue')}</span>}
+              </summary>
+              {sourceMenuOpen && (
+              <>
+              <div
+                aria-hidden="true"
+                onPointerDown={() => { if (sourceMenu.current) sourceMenu.current.open = false }}
+                className="fixed inset-0 z-40 hidden bg-black/30 max-sm:block max-sm:animate-[sheet-fade_.2s_ease-out]"
+              />
+              <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-panel bg-white p-2 shadow-float sm:animate-[menu-pop_.18s_cubic-bezier(.32,.72,0,1)] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:animate-[sheet-up_.28s_cubic-bezier(.32,.72,0,1)] max-sm:p-3">
+                <div aria-hidden="true" className="mx-auto mb-2 hidden h-1 w-9 rounded-full bg-line max-sm:block" />
+                {selectedProjectId && (
+                  sources.length ? (
+                    <>
+                      <p className="px-3 pb-1 pt-1.5 text-xs font-medium text-ink-faint">{t('settings.sources')}</p>
+                      {sources.map(connection => (
+                        <div key={connection.source} className="flex items-center gap-2.5 rounded-xl px-3 py-2">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center">{sourceGlyph(connection.source)}</span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-ink">{SOURCE_NAMES[connection.source] || connection.source}</p>
+                            <p className={`text-xs ${connection.status !== 'active' ? 'text-status-wait' : 'text-ink-muted'}`}>
+                              {connection.status !== 'active'
+                                ? t('nav.sourceIssue')
+                                : connection.last_sync_at
+                                  ? <>{t('integrations.synced')} {formatRelative(connection.last_sync_at)}</>
+                                  : t('integrations.notSynced')}
+                            </p>
+                          </div>
+                          <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${connection.status !== 'active' ? 'bg-status-wait-dot' : 'bg-status-ok-dot'}`} />
                         </div>
-                        <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${connection.status !== 'active' ? 'bg-amber-500' : 'bg-green-500'}`} />
-                      </div>
-                    ))}
-                    <div className="mt-2">
+                      ))}
                       <Link href={pageHref('/integrations')}
                         onClick={() => { if (sourceMenu.current) sourceMenu.current.open = false; }}
-                        className="flex min-h-10 w-full items-center justify-center rounded-lg bg-fill px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600">
+                        className="mt-1 flex min-h-10 w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
                         {t('nav.manageSources')}
                       </Link>
-                    </div>
+                    </>
+                  ) : (
+                    <Link href={pageHref('/integrations')}
+                      onClick={() => { if (sourceMenu.current) sourceMenu.current.open = false; }}
+                      className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
+                      <RiPlugLine size={16} className="text-ink-muted" aria-hidden="true" />
+                      {sourceData === null ? t('settings.sources') : t('nav.connectSources')}
+                    </Link>
+                  )
+                )}
+                {selectedProjectId && (
+                  <div className="mt-1 border-t border-line-soft pt-1">
+                    <Link href={pageHref('/settings')} aria-current={activeItem === 'settings' ? 'page' : undefined}
+                      onClick={() => { if (sourceMenu.current) sourceMenu.current.open = false; }}
+                      className="flex min-h-10 w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
+                      {t('nav.projectSettings')}
+                    </Link>
                   </div>
-                </details>
-              ) : (
-                <Link href={pageHref('/integrations')} className={`relative ${navClass(false)} pl-2.5 pr-3`} aria-label={sourcesLabel} title={sourcesLabel}>
-                  <RiPlugLine size={18} /><span className="hidden md:inline">{sourceData === null ? t('settings.sources') : t('nav.connectSources')}</span>
-                </Link>
-              )
-            )}
-            {userEmail && (
-              <details ref={userMenu} className="group relative" onToggle={event => {
-                if (event.currentTarget.open && projectMenu.current) projectMenu.current.open = false;
-              }}>
-                <summary aria-label={t('nav.account')} className="flex h-9 w-9 cursor-pointer list-none rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 [&::-webkit-details-marker]:hidden">
-                  <Avatar name={userEmail} email={userEmail} className="text-[10px]" />
-                </summary>
-                <div
-                  aria-hidden="true"
-                  onPointerDown={() => { if (userMenu.current) userMenu.current.open = false }}
-                  className="fixed inset-0 z-40 hidden bg-black/30 group-open:max-sm:block group-open:max-sm:animate-[sheet-fade_.2s_ease-out]"
-                />
-                <div className="absolute right-0 top-full z-50 mt-3 w-64 rounded-panel bg-white p-2 shadow-float max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:animate-[sheet-up_.28s_cubic-bezier(.32,.72,0,1)] max-sm:p-3">
-                  <div aria-hidden="true" className="mx-auto mb-2 hidden h-1 w-9 rounded-full bg-line max-sm:block" />
-                  <p className="truncate px-3 py-2 text-xs text-ink-muted">{userEmail}</p>
-                  <button onClick={async () => { await createClient().auth.signOut(); signalRouteStart(); router.push('/login'); }}
-                    className="mt-2 flex min-h-10 w-full items-center justify-center rounded-lg bg-fill px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600">
-                    {t('sidebar.logout')}
-                  </button>
-                </div>
-              </details>
-            )}
+                )}
+                {userEmail && (
+                  <div className="mt-1 border-t border-line-soft pt-1">
+                    <p className="truncate px-3 py-1.5 text-xs text-ink-faint">{userEmail}</p>
+                    <button onClick={async () => { await createClient().auth.signOut(); signalRouteStart(); router.push('/login'); }}
+                      className="flex min-h-10 w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
+                      {t('sidebar.logout')}
+                    </button>
+                  </div>
+                )}
+              </div>
+              </>
+              )}
+            </details>
           </div>
         </nav>
       </header>
-      {/* Bottom tab bar — thumb-reachable nav on small screens */}
-      <style>{'@media (max-width: 767px){ body{ padding-bottom: calc(60px + env(safe-area-inset-bottom)); } }'}</style>
-      <nav aria-label={t('nav.projectSections')} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        {([
-          ['project', '/project', t('nav.dashboard'), <RiDashboardLine key="i" size={21} />],
-          ['integrations', '/integrations', t('nav.sources'), <RiPlugLine key="i" size={21} />],
-          ['settings', '/settings', t('settings.title'), <RiSettings3Line key="i" size={21} />],
-        ] as const).map(([key, href, label, icon]) => (
-          <Link key={key} href={pageHref(href)} aria-current={activeItem === key ? 'page' : undefined}
-            className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] transition-colors ${activeItem === key ? 'font-medium text-ink' : 'text-ink-faint'}`}>
-            {icon}
-            {label}
-          </Link>
-        ))}
-      </nav>
       <NewProjectModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </>
   );

@@ -27,7 +27,7 @@ function MockSectionHeader({ title, right, caps = true }: { title: string; right
     <div className="mb-4">
       <div className="flex items-center justify-between gap-4">
         <h2 className={caps
-          ? 'text-xs font-semibold uppercase tracking-wider text-ink-faint'
+          ? 'text-xs font-normal text-ink-faint'
           : 'text-[13px] font-semibold text-ink-secondary'
         }>{title}</h2>
         {right}

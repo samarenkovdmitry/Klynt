@@ -123,7 +123,7 @@ export default function InvitePage() {
               <div className="space-y-3">
                 <Link
                   href={`/register?next=${encodeURIComponent(next)}`}
-                  className="block w-full rounded-lg bg-[var(--accent)] px-6 py-4 text-base font-medium text-[var(--accent-fg)] transition duration-200 hover:bg-[var(--accent-hover)]"
+                  className="block w-full rounded-lg bg-[var(--accent)] px-6 py-4 text-base font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
                 >
                   {t('invite.signupToJoin')}
                 </Link>

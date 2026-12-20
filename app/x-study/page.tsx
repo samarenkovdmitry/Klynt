@@ -99,7 +99,7 @@ export default function XStudy() {
   return (
     <main className="min-h-screen bg-surface px-6 py-12">
       <div className="mx-auto max-w-[1100px]">
-        <p className="text-xs font-medium uppercase tracking-[.14em] text-ink-faint">Klynt · x header study</p>
+        <p className="text-xs font-medium text-ink-faint">Klynt · x header study</p>
         <h1 className="mt-2 text-xl font-semibold text-ink">Обложка профиля X — варианты</h1>
         <p className="mt-1 text-sm text-ink-faint">
           Формат 1500×500 (3:1). Пунктирный круг — зона аватарки (~67% высоты, вылезает за низ).
@@ -107,7 +107,7 @@ export default function XStudy() {
         </p>
         <nav className="mt-4 flex flex-wrap gap-2 text-[13px]">
           {['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x'].map((id) => (
-            <a key={id} href={`#${id}`} className="rounded-full border border-line px-3 py-1 uppercase text-ink-faint transition hover:text-ink">{id}</a>
+            <a key={id} href={`#${id}`} className="rounded-full border border-line px-3 py-1 text-ink-faint transition hover:text-ink">{id}</a>
           ))}
         </nav>
 

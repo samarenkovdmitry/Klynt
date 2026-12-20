@@ -202,7 +202,7 @@ export default function DesignSystem() {
         <Section id="controls" title="Контролы" note="Реальные классы из продуктовых страниц — подпись под образцом = источник.">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <Spec label="Primary — rounded-lg bg-[var(--accent)] (CTA везде)">
-              <button className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)]">Sign up</button>
+              <button className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]">Sign up</button>
             </Spec>
             <Spec label="Secondary — border border-line">
               <button className="rounded-lg border border-line px-3.5 py-1.5 text-sm font-medium text-ink transition hover:bg-surface">Keep as is</button>
@@ -221,7 +221,7 @@ export default function DesignSystem() {
               </span>
             </Spec>
             <Spec label="Icon button — modal close">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full text-ink-faint transition hover:bg-fill hover:text-ink-secondary"><RiCloseLine size={20} /></span>
+              <span className="icon-btn"><RiCloseLine size={20} /></span>
             </Spec>
             <Spec label="Checkbox — accent-[var(--accent)]">
               <input type="checkbox" defaultChecked className="h-4 w-4 accent-[var(--accent)]" readOnly />

@@ -66,6 +66,15 @@ export async function applyConflictDecision(input: ConflictDecisionInput) {
 
   // Find the related fact via the explicit link first; the subject string
   // drifts in casing/spelling between events, so it is only a fallback.
+  // The proposed event is independent — fetch it in parallel.
+  const proposedEventPromise = conflict.new_event_id
+    ? supabase
+        .from('candidate_events')
+        .select('scope, decision_summary, reason, action')
+        .eq('id', conflict.new_event_id)
+        .maybeSingle()
+    : Promise.resolve({ data: null });
+
   let fact = null;
   if (conflict.previous_fact_id) {
     const { data } = await supabase
@@ -87,15 +96,7 @@ export async function applyConflictDecision(input: ConflictDecisionInput) {
     fact = data;
   }
 
-  let proposedEvent: any = null;
-  if (conflict.new_event_id) {
-    const { data } = await supabase
-      .from('candidate_events')
-      .select('scope, decision_summary, reason, action')
-      .eq('id', conflict.new_event_id)
-      .maybeSingle();
-    proposedEvent = data;
-  }
+  const { data: proposedEvent } = await proposedEventPromise;
 
   // The dashboard sends newState explicitly; Slack buttons only say
   // "accept_new" — fall back to the proposed event's action.

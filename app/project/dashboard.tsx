@@ -1,18 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useCallback, Fragment, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import TopNavigation from '@/components/TopNavigation';
-import AppFooter from '@/components/AppFooter';
+import Avatar from '@/components/Avatar';
 import NewProjectModal from '@/components/NewProjectModal';
 import DecisionsToRevisit from '@/components/DecisionsToRevisit';
 import { signalRouteStart } from '@/components/RouteProgress';
+import { toast } from '@/components/Toaster';
 import { FigmaIcon, SlackIcon, LinearIcon, TelegramIcon } from '@/components/icons/BrandIcons';
 import { emojify } from 'node-emoji';
 import { t, tp } from '@/lib/i18n';
 import { conflictActions } from '@/lib/conflict-actions';
-import { getEnabledConnectors } from '@/lib/market';
+import { getEnabledConnectors, logoMarkSrc } from '@/lib/market';
 import {
+  RiArrowLeftLine,
   RiArrowRightLine,
   RiArrowRightSLine,
   RiArrowRightUpLine,
@@ -21,16 +23,22 @@ import {
 
 
   RiCheckLine,
+  RiAddLine,
+  RiArrowGoBackLine,
   RiFileTextLine,
-  RiHistoryLine,
   RiCloseLine,
   RiTimeLine,
   RiInformationLine,
+  RiQuestionMark,
+  RiEditLine,
+  RiLoader2Line,
+  RiRepeatLine,
+  RiProhibitedLine,
   RiQuestionLine,
   RiErrorWarningLine,
-  RiProhibitedLine,
   RiLoader4Line,
   RiMoreLine,
+  RiSearchLine,
 } from '@remixicon/react';
 
 interface Project {
@@ -66,6 +74,7 @@ interface ProjectState {
   conflicts: any[];
   recentEvents: any[];
   updatesSinceRead: any[];
+  pendingCandidates?: any[];
   read: { lastReadAt: string | null; lastVisitedAt: string | null };
   sources: {
     id: string;
@@ -107,10 +116,10 @@ const SOURCE_COLORS: Record<string, string> = {
 
 const FACT_META: Record<string, { bg: string; text: string; subject: string; body: string; muted: string; border: string }> = {
   approved: { bg: 'bg-fill', text: 'text-ink-secondary', subject: 'text-ink/70', body: 'text-ink/60', muted: 'text-ink/45', border: 'border-ink/10' },
-  added: { bg: 'bg-blue-100', text: 'text-blue-800', subject: 'text-blue-900/70', body: 'text-blue-900/60', muted: 'text-blue-900/45', border: 'border-blue-900/10' },
-  modify: { bg: 'bg-amber-100', text: 'text-amber-800', subject: 'text-amber-900/70', body: 'text-amber-900/60', muted: 'text-amber-900/45', border: 'border-amber-900/10' },
-  modified: { bg: 'bg-amber-100', text: 'text-amber-800', subject: 'text-amber-900/70', body: 'text-amber-900/60', muted: 'text-amber-900/45', border: 'border-amber-900/10' },
-  removed: { bg: 'bg-red-100', text: 'text-red-800', subject: 'text-red-900/70', body: 'text-red-900/60', muted: 'text-red-900/45', border: 'border-red-900/10' },
+  added: { bg: 'bg-status-info-bg', text: 'text-status-info', subject: 'text-status-info/85', body: 'text-status-info/70', muted: 'text-status-info/50', border: 'border-status-info/20' },
+  modify: { bg: 'bg-status-wait-bg', text: 'text-status-wait', subject: 'text-status-wait/85', body: 'text-status-wait/70', muted: 'text-status-wait/50', border: 'border-status-wait/20' },
+  modified: { bg: 'bg-status-wait-bg', text: 'text-status-wait', subject: 'text-status-wait/85', body: 'text-status-wait/70', muted: 'text-status-wait/50', border: 'border-status-wait/20' },
+  removed: { bg: 'bg-status-bad-bg', text: 'text-status-bad', subject: 'text-status-bad/85', body: 'text-status-bad/70', muted: 'text-status-bad/50', border: 'border-status-bad/20' },
 };
 
 const DEFAULT_FACT_META = { bg: 'bg-fill', text: 'text-ink-secondary', subject: 'text-ink/70', body: 'text-ink/60', muted: 'text-ink/45', border: 'border-ink/10' };
@@ -176,20 +185,20 @@ function displayEvent(fact: { current_state?: string }): 'added' | 'removed' | '
 type StatusKey = 'approved' | 'inProgress' | 'needsDecision' | 'disputed' | 'outOfScope';
 
 const STATUS_COLORS: Record<StatusKey, { bar: string; pill: string }> = {
-  approved:      { bar: 'bg-emerald-400', pill: 'bg-emerald-100 text-emerald-800' },
-  inProgress:    { bar: 'bg-blue-400',    pill: 'bg-blue-100 text-blue-800' },
-  needsDecision: { bar: 'bg-amber-400',   pill: 'bg-amber-100 text-amber-800' },
-  disputed:      { bar: 'bg-rose-400',    pill: 'bg-rose-100 text-rose-800' },
+  approved:      { bar: 'bg-status-ok', pill: 'bg-status-ok-bg text-status-ok' },
+  inProgress:    { bar: 'bg-status-info',    pill: 'bg-status-info-bg text-status-info' },
+  needsDecision: { bar: 'bg-status-wait',   pill: 'bg-status-wait-bg text-status-wait' },
+  disputed:      { bar: 'bg-status-bad',    pill: 'bg-status-bad-bg text-status-bad' },
   outOfScope:    { bar: 'bg-line-strong', pill: 'bg-fill text-ink-secondary' },
 };
-
-const STATUS_ICONS: Record<StatusKey, ReactNode> = {
-  approved:      <RiCheckLine size={13} />,
-  inProgress:    <RiTimeLine size={13} />,
-  needsDecision: <RiQuestionLine size={13} />,
-  disputed:      <RiErrorWarningLine size={13} />,
-  outOfScope:    <RiProhibitedLine size={13} />,
+const STATUS_ICONS: Record<StatusKey, React.ComponentType<{ size?: number | string; className?: string }>> = {
+  approved:      RiCheckLine,
+  inProgress:    RiTimeLine,
+  needsDecision: RiQuestionLine,
+  disputed:      RiErrorWarningLine,
+  outOfScope:    RiProhibitedLine,
 };
+
 
 // Raw external IDs aren't meaningful to show: Figma user "1624093726897831277",
 // Slack user/channel "U0C337Z8NGH" (letter + uppercase alnum).
@@ -210,7 +219,7 @@ function SectionHeader({ title, meta, right, caps = true }: { title: string; met
     <div className="mb-4">
       <div className="flex items-center justify-between gap-4">
         <h2 className={caps
-          ? 'text-xs font-semibold uppercase tracking-wider text-ink-faint'
+          ? 'text-xs font-normal text-ink-faint'
           : 'text-[13px] font-semibold text-ink-secondary'
         }>{title}</h2>
         {right}
@@ -220,16 +229,7 @@ function SectionHeader({ title, meta, right, caps = true }: { title: string; met
   );
 }
 
-function LoadingNote({ className = '' }: { className?: string }) {
-  return (
-    <p className={`flex items-center gap-2 text-sm text-ink-faint ${className}`}>
-      <RiLoader4Line size={15} className="animate-spin" aria-hidden="true" />
-      {t('dashboard.loading')}
-    </p>
-  );
-}
-
-function CardMenu({ children }: { children: ReactNode }) {
+function CardMenu({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (event: PointerEvent | KeyboardEvent) => {
@@ -247,9 +247,9 @@ function CardMenu({ children }: { children: ReactNode }) {
     };
   }, []);
   return (
-    <details ref={ref} className="group relative -my-1 ml-auto">
+    <details ref={ref} className={`group relative -my-1 ml-auto ${className}`}>
       <summary aria-label={t('dashboard.moreActions')}
-        className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md text-ink-ghost transition-colors hover:text-ink-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 [&::-webkit-details-marker]:hidden">
+        className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md text-ink-ghost transition duration-150 active:scale-[0.95] hover:text-ink-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-strong [&::-webkit-details-marker]:hidden">
         <RiMoreLine size={17} aria-hidden="true" />
       </summary>
       <div
@@ -267,39 +267,39 @@ function CardMenu({ children }: { children: ReactNode }) {
 }
 
 export function ProjectSkeleton() {
+  const bar = 'animate-pulse rounded-md bg-fill';
+  const questionWidths = ['w-4/5', 'w-3/5', 'w-2/3'];
+  const factWidths = ['w-1/3', 'w-2/5', 'w-1/4', 'w-1/3', 'w-1/5'];
   return (
-    <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-12" aria-busy="true">
-      <div className="order-1 flex min-w-0 flex-col gap-10 lg:col-span-8 lg:col-start-1">
-        <header className="-mb-4">
-          <div className="h-[30px] w-44 animate-pulse rounded-lg bg-fill" aria-hidden="true" />
-        </header>
-        <section>
-          <div className="mb-8 flex items-center gap-3" aria-hidden="true">
-            <div className="h-3 min-w-0 flex-1 rounded-full bg-fill" />
+    <div className="flex min-w-0 flex-col gap-y-14" aria-busy="true">
+      <section aria-hidden="true">
+        <div className={`mb-6 h-4 w-44 ${bar}`} />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {questionWidths.map((w, i) => (
+            <div key={i} className="flex min-h-[108px] flex-col rounded-card border border-line-soft bg-white p-4 sm:p-5">
+              <div className={`h-4 ${w} ${bar}`} />
+              <div className="mt-auto pt-2.5"><div className={`h-3 w-1/2 ${bar}`} /></div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section aria-hidden="true">
+        <div className={`mb-3 h-4 w-60 ${bar}`} />
+        <div className="divide-y divide-line-soft rounded-card border border-line-soft bg-white">
+          {factWidths.map((w, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3">
+              <div className={`h-5 w-5 shrink-0 ${bar}`} />
+              <div className={`h-3.5 ${w} ${bar}`} />
+              <div className="flex-1" />
+              <div className={`h-5 w-[76px] shrink-0 rounded-full ${bar}`} />
+              <div className={`h-3 w-9 shrink-0 ${bar}`} />
+            </div>
+          ))}
+          <div className="flex items-center justify-center px-4 py-3">
+            <div className={`h-3.5 w-44 ${bar}`} />
           </div>
-          <div className="rounded-card bg-fill-soft">
-            <LoadingNote className="justify-center py-16" />
-          </div>
-        </section>
-        <section>
-          <div className="mb-4 flex items-baseline gap-5" aria-hidden="true">
-            <span className="text-base font-semibold text-ink">{t('dashboard.activity.unread')}</span>
-            <span className="text-base font-semibold text-ink-faint">{t('dashboard.activity.all')}</span>
-          </div>
-          <div className="rounded-card bg-fill-soft">
-            <LoadingNote className="justify-center py-8" />
-          </div>
-        </section>
-      </div>
-
-      <div className="order-2 min-w-0 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1">
-        <section>
-          <SectionHeader title={t('dashboard.needsAttention')} caps={false} />
-          <div className="rounded-card bg-fill-soft">
-            <LoadingNote className="justify-center py-12" />
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -320,11 +320,22 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   const [stateFilter, setStateFilter] = useState<StatusKey | null>(null);
 
   const [activityFilter, setActivityFilter] = useState<'unread' | 'all'>('unread');
+  const [feedVisible, setFeedVisible] = useState(14);
+  const [feedExpanded, setFeedExpanded] = useState(false);
+  const [seenEventIds, setSeenEventIds] = useState<Set<string>>(new Set());
+  const [feedMask, setFeedMask] = useState('linear-gradient(to bottom, black 78%, transparent)');
+  const [registryQuery, setRegistryQuery] = useState('');
+  const [registryOpen, setRegistryOpen] = useState(false);
+  const [clarifyOpen, setClarifyOpen] = useState(false);
+  const [expandedWhyGroups, setExpandedWhyGroups] = useState<Set<string>>(new Set());
   const [showAllFacts, setShowAllFacts] = useState(false);
+  const [showApproved, setShowApproved] = useState(false);
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [selectedFactId, setSelectedFactId] = useState<string | null>(null);
+  const [factNavStack, setFactNavStack] = useState<string[]>([]);
+  const [factNavDir, setFactNavDir] = useState<'fwd' | 'back'>('fwd');
   const [createOpen, setCreateOpen] = useState(false);
   const [creatingDemo, setCreatingDemo] = useState(false);
   const [sourcesSkipped, setSourcesSkipped] = useState(false);
@@ -334,9 +345,26 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
       selectedProjectId && localStorage.getItem(`klynt_skip_sources:${selectedProjectId}`),
     ));
   }, [selectedProjectId]);
+
+  // Per-event "seen" marks for the feed: dots clear when a row is opened,
+  // persisted locally per project — no read-all semantics involved.
+  useEffect(() => {
+    setSeenEventIds(new Set(JSON.parse(
+      selectedProjectId ? localStorage.getItem(`klynt_feed_seen:${selectedProjectId}`) || '[]' : '[]',
+    )));
+  }, [selectedProjectId]);
+  const markEventSeen = (id: string) => {
+    if (!selectedProjectId) return;
+    setSeenEventIds(prev => {
+      const next = new Set(prev).add(id);
+      localStorage.setItem(`klynt_feed_seen:${selectedProjectId}`, JSON.stringify([...next]));
+      return next;
+    });
+  };
   const [actionError, setActionError] = useState<string | null>(null);
   const [visitBaseline, setVisitBaseline] = useState<number | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
+  const registryRef = useRef<HTMLDivElement | null>(null);
   const aboutRef = useRef<HTMLDetailsElement | null>(null);
 
   useEffect(() => {
@@ -440,7 +468,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   // The sheet is a real modal: move focus into it, trap Tab, close on
   // Escape and return focus to the card that opened it.
   useEffect(() => {
-    if (!selectedFactId) return;
+    if (!selectedFactId && !clarifyOpen) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     // Lock scroll on the root scroller only — setting overflow on body makes
     // body a scroll container and un-sticks the sticky topbar (it scrolls away).
@@ -456,6 +484,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
       if (event.key === 'Escape') {
         event.preventDefault();
         setSelectedFactId(null);
+        setClarifyOpen(false);
         return;
       }
       if (event.key !== 'Tab' || !drawerRef.current) return;
@@ -482,6 +511,13 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
       document.documentElement.style.overflow = prevDocOverflow;
       previousFocus?.focus();
     };
+  }, [selectedFactId, clarifyOpen]);
+
+  useEffect(() => {
+    if (!selectedFactId) {
+      setFactNavStack([]);
+      setFactNavDir('fwd');
+    }
   }, [selectedFactId]);
 
   const handleCreateDemo = async () => {
@@ -507,6 +543,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
     try { localStorage.setItem('klynt:lastProject', projectId); } catch {}
     setStateFilter(null);
     setShowAllFacts(false);
+    setShowApproved(false);
     setShowAllUpdates(false);
     const target = projects.find(p => p.id === projectId);
     window.history.replaceState(null, '', target?.slug ? `/project/${target.slug}` : `/project?projectId=${projectId}`);
@@ -525,6 +562,22 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   const resolveConflict = async (conflictId: string, decision: 'keep_current' | 'accept_new' | 'clarify' | 'reopen', newState?: string) => {
     setResolving(conflictId);
     setResolvingDecision(decision);
+    // Optimistic: apply the expected outcome now; the server write takes
+    // ~1s of sequential DB round-trips and shouldn't gate the UI.
+    const prevConflict = state?.conflicts.find((c: any) => c.id === conflictId);
+    if (prevConflict) {
+      const optimistic = decision === 'clarify'
+        ? { ...prevConflict, resolution: 'needs_clarification', resolution_source: 'manual' }
+        : decision === 'reopen'
+          ? { ...prevConflict, resolution: null, resolution_source: null }
+          : { ...prevConflict, status: 'resolved', resolution: 'Resolved manually', resolved_at: new Date().toISOString() };
+      setState(prev => prev ? { ...prev, conflicts: prev.conflicts.map((c: any) => c.id === conflictId ? optimistic : c) } : null);
+    }
+    const rollback = () => {
+      if (prevConflict) {
+        setState(prev => prev ? { ...prev, conflicts: prev.conflicts.map((c: any) => c.id === conflictId ? prevConflict : c) } : null);
+      }
+    };
     try {
       const res = await fetch(`/api/conflicts/${conflictId}/resolve`, {
         method: 'POST',
@@ -533,13 +586,15 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
       });
       if (res.ok) {
         const { conflict } = await res.json();
-        setState(prev => prev ? { ...prev, conflicts: prev.conflicts.map(c => c.id === conflictId ? conflict : c) } : null);
+        setState(prev => prev ? { ...prev, conflicts: prev.conflicts.map((c: any) => c.id === conflictId ? conflict : c) } : null);
         if (selectedProjectId) fetchData(period, selectedProjectId);
       } else {
+        rollback();
         const data = await res.json();
         setActionError(data.error || t('dashboard.resolveFailed'));
       }
     } catch (err: any) {
+      rollback();
       setActionError(err.message);
     } finally {
       setResolving(null);
@@ -547,34 +602,30 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
     }
   };
 
-  const confirmCandidate = async (eventId: string) => {
+  const settleCandidate = async (eventId: string, action: 'confirm' | 'reject' | 'dismiss') => {
     setResolving(eventId);
+    const snapshot = state;
+    setState(prev => prev ? { ...prev, pendingCandidates: (prev.pendingCandidates || []).filter(c => c.id !== eventId) } : prev);
     try {
-      const res = await fetch(`/api/candidates/${eventId}/confirm`, { method: 'POST' });
+      const res = await fetch(`/api/candidates/${eventId}/${action}`, { method: 'POST' });
       if (res.ok) {
+        if (action === 'dismiss') {
+          toast(t('dashboard.candidateHidden'), {
+            label: t('dashboard.undo'),
+            onClick: async () => {
+              await fetch(`/api/candidates/${eventId}/undismiss`, { method: 'POST' });
+              if (selectedProjectId) fetchData(period, selectedProjectId);
+            },
+          });
+        }
         if (selectedProjectId) fetchData(period, selectedProjectId);
       } else {
         const data = await res.json();
+        setState(snapshot);
         setActionError(data.error || t('dashboard.resolveFailed'));
       }
     } catch (err: any) {
-      setActionError(err.message);
-    } finally {
-      setResolving(null);
-    }
-  };
-
-  const rejectCandidate = async (eventId: string) => {
-    setResolving(eventId);
-    try {
-      const res = await fetch(`/api/candidates/${eventId}/reject`, { method: 'POST' });
-      if (res.ok) {
-        if (selectedProjectId) fetchData(period, selectedProjectId);
-      } else {
-        const data = await res.json();
-        setActionError(data.error || t('dashboard.resolveFailed'));
-      }
-    } catch (err: any) {
+      setState(snapshot);
       setActionError(err.message);
     } finally {
       setResolving(null);
@@ -638,27 +689,19 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
     const justCreated = typeof window !== 'undefined' && !!sessionStorage.getItem('klynt_new_project');
     const onboarding = projects.length === 0 || justCreated;
     return (
-      <div className="flex min-h-screen flex-col bg-app-bg">
+      <div className="tasa-root flex min-h-screen flex-col bg-app-bg" style={{ fontFamily: "'TASA Explorer', var(--font-switzer), sans-serif", letterSpacing: '-0.01em' }}>
         <TopNavigation projects={projects} selectedProjectId={selectedProjectId} activeItem="project" loading />
         {onboarding ? (
           <main className="flex flex-1 items-center justify-center px-4">
-            <style>{`
-              @keyframes planePop { 0%{transform:scale(0);opacity:0} 25%{transform:scale(1);opacity:1} 78%{opacity:1} 100%{transform:scale(1);opacity:0} }
-              .plane-pop { transform-box: fill-box; transform-origin: center; animation: planePop 2.6s ease-in-out infinite; }
-            `}</style>
-            <div className="flex flex-col items-center gap-4 text-sm text-ink-muted">
-              <svg viewBox="0 0 96 44" width="72" aria-hidden="true">
-                <rect x="10" y="10" width="24" height="24" fill="#A9C8DA" className="plane-pop" />
-                <rect x="38" y="10" width="24" height="24" fill="#F0EAEC" className="plane-pop" style={{ animationDelay: '.3s' }} />
-                <rect x="66" y="10" width="24" height="24" fill="#3B1523" className="plane-pop" style={{ animationDelay: '.6s' }} />
-              </svg>
-              <span role="status">
+            <div className="flex items-center gap-3">
+              <RiLoader4Line size={22} className="animate-spin text-ink-faint" aria-hidden="true" />
+              <span role="status" className="text-xl font-medium text-ink">
                 {justCreated ? t('dashboard.settingUpProject') : t('dashboard.loadingWorkspace')}
               </span>
             </div>
           </main>
         ) : (
-          <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 py-4 sm:px-8 sm:py-6">
+          <main className="mx-auto w-full max-w-[980px] flex-1 px-3 pb-8 pt-5 sm:px-8 sm:pb-10 sm:pt-6">
             <ProjectSkeleton />
           </main>
         )}
@@ -668,7 +711,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   if (error) return <div className="p-8 text-center text-red-500">Error: {error}</div>;
   if (projects.length === 0) {
     return (
-      <div className="flex min-h-screen flex-col bg-app-bg">
+      <div className="tasa-root flex min-h-screen flex-col bg-app-bg" style={{ fontFamily: "'TASA Explorer', var(--font-switzer), sans-serif", letterSpacing: '-0.01em' }}>
         <TopNavigation projects={[]} selectedProjectId={null} activeItem="project" />
         <main className="flex flex-1 flex-col items-center justify-center px-4 pb-24">
           <div className="w-full max-w-lg text-center">
@@ -686,7 +729,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
             <div className="mt-7 flex flex-col items-center gap-3">
               <button
                 onClick={() => setCreateOpen(true)}
-                className="rounded-lg bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
+                className="rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
               >
                 {t('sidebar.newProject')}
               </button>
@@ -710,7 +753,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   // Render a focused screen instead of the empty dashboard chrome.
   if (!loading && state.stats.activeIntegrations === 0 && state.currentState.length === 0 && !sourcesSkipped) {
     return (
-      <div className="flex min-h-screen flex-col bg-app-bg">
+      <div className="tasa-root flex min-h-screen flex-col bg-app-bg" style={{ fontFamily: "'TASA Explorer', var(--font-switzer), sans-serif", letterSpacing: '-0.01em' }}>
         <TopNavigation projects={projects} selectedProjectId={selectedProjectId} activeItem="project" />
         <main className="flex flex-1 flex-col items-center justify-center px-4 pb-24">
           <div className="w-full max-w-lg">
@@ -724,8 +767,8 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                 .filter((source) => getEnabledConnectors().includes(source))
                 .map((source) => (
                   <div key={source} className="flex items-center gap-3 py-3.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-fill-soft">
-                      {source === 'figma' ? <FigmaIcon size={18} /> : source === 'slack' ? <SlackIcon size={18} /> : source === 'linear' ? <LinearIcon size={18} /> : <TelegramIcon size={18} />}
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center">
+                      {source === 'figma' ? <FigmaIcon size={22} /> : source === 'slack' ? <SlackIcon size={22} /> : source === 'linear' ? <LinearIcon size={22} /> : <TelegramIcon size={22} />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-ink">
@@ -737,7 +780,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                       href={source === 'telegram'
                         ? `/integrations?projectId=${selectedProjectId}`
                         : `/api/integrations/${source}/connect?project_id=${selectedProjectId}`}
-                      className="shrink-0 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
+                      className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
                     >
                       {t('integrations.connect')}
                     </a>
@@ -787,6 +830,18 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
     return `${d} ${tp(d, 'plural.dAgo')}`;
   };
 
+  const formatCompact = (date: string) => {
+    const diff = Date.now() - new Date(date).getTime();
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return 'now';
+    if (m < 60) return `${m}m`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h`;
+    const d = Math.floor(h / 24);
+    if (d < 7) return `${d}d`;
+    return `${Math.floor(d / 7)}w`;
+  };
+
   const formatDateTime = (date: string) => {
     return new Date(date).toLocaleString('en-US', {
       month: 'short',
@@ -805,9 +860,21 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   // Match conflicts to facts by the explicit fact link first; subjects are
   // LLM-generated and drift in casing/spelling between events.
   const normSubject = (s: string) => (s || '').toLowerCase().trim();
+  // LLM phrasing drifts between events and facts ("dark mode after launch" vs
+  // "dark mode") — containment links them when equality fails.
+  const subjectRelated = (a: string, b: string) => {
+    const na = normSubject(a);
+    const nb = normSubject(b);
+    return na && nb && (na === nb || na.includes(nb) || nb.includes(na));
+  };
+  const factForEvent = (e: any) => state.currentState.find((f: any) => subjectRelated(f.subject, e.subject || ''));
   const openConflicts = state.conflicts.filter((c: any) => c.status !== 'resolved');
   const conflictForFact = (f: any) => openConflicts.find((c: any) =>
     c.previous_fact_id === f.id || normSubject(c.subject) === normSubject(f.subject));
+  const conflictByEventId = new Map<string, any>();
+  for (const c of state.conflicts || []) {
+    if (c.proposedEvent?.id && !conflictByEventId.has(c.proposedEvent.id)) conflictByEventId.set(c.proposedEvent.id, c);
+  }
   const factStatus = new Map<string, StatusKey>();
   const prevSettledFor = (fact: any) => {
     const h = state.history
@@ -821,7 +888,31 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   const stateCounts: Record<StatusKey, number> = { approved: 0, inProgress: 0, needsDecision: 0, disputed: 0, outOfScope: 0 };
   for (const f of state.currentState) stateCounts[factStatus.get(f.id)!]++;
 
-  const newSinceVisit = state.updatesSinceRead || [];
+  // Latest known source per fact — history arrives in chronological order,
+  // so the last entry wins.
+  const factSource = new Map<string, string>();
+  for (const h of state.history || []) {
+    if (h.fact_id && h.source) factSource.set(h.fact_id, h.source);
+  }
+
+  const registryQueryNorm = registryQuery.trim().toLowerCase();
+  const sortedFacts = [...state.currentState]
+    .sort((a: any, b: any) => new Date(b.last_updated_at || 0).getTime() - new Date(a.last_updated_at || 0).getTime());
+  const registryFacts = sortedFacts
+    .filter((f: any) => (!stateFilter || factStatus.get(f.id) === stateFilter)
+      && (!registryQueryNorm || (f.subject || '').toLowerCase().includes(registryQueryNorm)));
+
+  const newSinceVisit = (state.updatesSinceRead || []).filter((e: any, i: number, arr: any[]) =>
+    arr.findIndex((x: any) => x.author === e.author && x.action === e.action && normSubject(x.subject) === normSubject(e.subject)) === i);
+  const newEventIds = new Set(newSinceVisit.map((e: any) => e.id));
+  const feedEvents = (state.recentEvents || []).filter((e: any, i: number, arr: any[]) =>
+    e.status !== 'pending' &&
+    arr.findIndex((x: any) => x.author === e.author && x.action === e.action && normSubject(x.subject) === normSubject(e.subject)) === i);
+  const digestVerb = (e: any) => e.action === 'remove' ? 'requested removing'
+    : e.action === 'add' ? 'proposed adding'
+    : e.action === 'approve' ? 'approved'
+    : e.action === 'modify' ? 'proposed changes to'
+    : 'raised';
 
   // Since-last-visit digest: what arrived since the previous session. Counts
   // are vs the local visit baseline; updates additionally must still be unread.
@@ -849,6 +940,54 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   };
 
   const capitalize = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const authorAvatarSrc = (name?: string | null) =>
+    name && ['sara', 'priya', 'anna', 'john', 'mike', 'michael', 'maya'].includes(name.toLowerCase())
+      ? `/avatars/${name.toLowerCase()}.jpg` : null;
+  const avatarFor = (e: any) => e.avatar_url || authorAvatarSrc(e.author);
+  const sourceIcon = (src?: string | null, size = 10) =>
+    src === 'figma' ? <FigmaIcon size={size} />
+      : src === 'slack' ? <SlackIcon size={size} />
+      : src === 'linear' ? <LinearIcon size={size} />
+      : src === 'telegram' ? <TelegramIcon size={size} />
+      : src ? <RiFileTextLine size={size} className="text-green-600" /> : null;
+  const sourceMeta = (src: string | null | undefined, channelName: string | null | undefined, url: string | null) => {
+    const icon = src === 'klynt'
+      // eslint-disable-next-line @next/next/no-img-element
+      ? <img src={logoMarkSrc()} alt="Klynt" className="h-3.5 w-3.5" />
+      : sourceIcon(src, 13);
+    if (!icon) return null;
+    return (
+      <span className="group/srctip relative inline-flex h-5 w-5 shrink-0 items-center justify-center">
+        {url ? (
+          <a href={url} target="_blank" rel="noopener noreferrer" aria-label={channelName ? `#${channelName}` : t('dashboard.viewSource')}
+            className="inline-flex h-5 w-5 cursor-pointer items-center justify-center transition hover:scale-105">
+            {icon}
+          </a>
+        ) : (
+          <span className="inline-flex h-5 w-5 items-center justify-center">{icon}</span>
+        )}
+        {channelName && (
+          <span aria-hidden="true"
+            className="pointer-events-none absolute bottom-full left-0 z-50 mb-1.5 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] leading-none text-white opacity-0 shadow-float transition-opacity duration-150 group-hover/srctip:opacity-100">
+            #{channelName}
+          </span>
+        )}
+      </span>
+    );
+  };
+  const whyTone = (state?: string | null) => {
+    const s = (state || '').toLowerCase();
+    if (s === 'approved') return { icon: <RiCheckLine size={17} />, cls: 'text-status-ok' };
+    if (s === 'added') return { icon: <RiAddLine size={17} />, cls: 'text-status-ok' };
+    if (s === 'modify' || s === 'modified') return { icon: <RiEditLine size={17} />, cls: 'text-status-ok' };
+    if (s === 'removed' || s === 'rejected') return { icon: <RiCloseLine size={17} />, cls: 'text-ink-secondary' };
+    if (s === 'reverted') return { icon: <RiArrowGoBackLine size={17} />, cls: 'text-status-wait' };
+    if (s === 'disputed') return { icon: <RiQuestionMark size={17} />, cls: 'text-status-bad' };
+    if (s === 'inprogress' || s === 'in_progress') return { icon: <RiLoader2Line size={17} />, cls: 'text-status-info' };
+    if (s === 'outofscope' || s === 'out_of_scope') return { icon: <RiProhibitedLine size={17} />, cls: 'text-ink-secondary' };
+    if (s === 'undecided' || s === 'needs_decision') return { icon: <RiQuestionMark size={17} />, cls: 'text-status-wait' };
+    return { icon: <RiArrowRightLine size={17} />, cls: 'text-ink-faint' };
+  };
 
   // Group whatChanged by source date
   const groupedEvents = state.whatChanged.reduce((acc: Record<string, any[]>, event: any) => {
@@ -873,17 +1012,40 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   const selectedMeta = selectedFact ? (FACT_META[selectedFact.current_state?.toLowerCase()] || DEFAULT_FACT_META) : null;
   const selectedStatus = selectedFact ? (factStatus.get(selectedFact.id) || 'needsDecision') : 'needsDecision';
 
+  // Collapse repeated verdicts anywhere in the timeline, not only back-to-back
+  // runs — "Accepted → Reverted → Accepted" reads as one flapping pair, so each
+  // unique reason gets a single row with a ×N counter.
   const groupedWhy = selectedFact
     ? [...selectedHistory].reverse().reduce((acc: any[], h: any) => {
-        const last = acc[acc.length - 1];
-        if (last && last.reason === h.reason && last.source === h.source && last.author === h.author && last.decision_source === h.decision_source && last.decided_by_label === h.decided_by_label) {
-          last.occurrences.push(h);
+        const match = acc.find((g: any) => g.reason === h.reason && g.source === h.source && g.author === h.author && g.decision_source === h.decision_source && g.decided_by_label === h.decided_by_label);
+        if (match) {
+          match.occurrences.push(h);
           return acc;
         }
         acc.push({ ...h, occurrences: [h] });
         return acc;
       }, [])
     : [];
+
+  const selectedConflicts = selectedFact
+    ? state.conflicts.filter((c: any) => c.status === 'unresolved' &&
+        (c.previous_fact_id === selectedFact.id || normSubject(c.subject) === normSubject(selectedFact.subject)))
+    : [];
+
+  const openFact = (id: string) => {
+    if (selectedFactId) setFactNavStack(s => [...s, selectedFactId]);
+    setFactNavDir('fwd');
+    setSelectedFactId(id);
+    drawerRef.current?.scrollTo({ top: 0 });
+  };
+  const goBackFact = () => {
+    const prev = factNavStack[factNavStack.length - 1];
+    if (!prev) return;
+    setFactNavStack(s => s.slice(0, -1));
+    setFactNavDir('back');
+    setSelectedFactId(prev);
+    drawerRef.current?.scrollTo({ top: 0 });
+  };
 
   const activityToggle = (
     <div role="group" aria-label={t('dashboard.activityFilter')} className="flex items-baseline gap-5">
@@ -901,7 +1063,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-app-bg">
+    <div className="tasa-root flex min-h-screen flex-col bg-app-bg" style={{ fontFamily: "'TASA Explorer', var(--font-switzer), sans-serif", letterSpacing: '-0.01em' }}>
       <TopNavigation
         projects={projects}
         selectedProjectId={selectedProjectId}
@@ -930,21 +1092,132 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
         </div>
       )}
 
-      <main className="relative mx-auto w-full max-w-[1400px] flex-1 px-3 py-6 sm:px-8 sm:py-8">
-        <div className={`flex flex-col gap-y-10 transition-opacity lg:block lg:flow-root ${loading ? 'opacity-50' : ''}`}>
-          {/* Right column — desktop: floats right, independent of the left
-              column's height; mobile: between decisions and Activity via order. */}
-          <div className="order-2 min-w-0 lg:float-right lg:w-[calc(33.3333%-1.5rem)]">
+      <main className="relative flex-1">
+        {newSinceVisit.length > 0 && (
+          <section
+            aria-label={t('dashboard.whileAway')}
+            className="-mt-16 w-full rounded-b-[28px] pt-16"
+            style={{
+              background: [
+                'radial-gradient(55% 85% at 18% 0%, rgba(169,200,218,0.45), transparent 70%)',
+                'radial-gradient(45% 75% at 82% 15%, rgba(224,159,180,0.30), transparent 70%)',
+                'radial-gradient(50% 60% at 50% 105%, rgba(255,255,255,0.65), transparent 70%)',
+                'linear-gradient(140deg, #F4EEF0 0%, #EAEFF3 55%, #DCE5EC 100%)',
+              ].join(', '),
+            }}
+          >
+              <div
+                className={`feed-scroll mx-auto mt-1 flex h-[250px] w-full max-w-[980px] flex-col overflow-y-auto px-2 pb-2 pt-4 text-base sm:pt-5 text-ink-secondary ${feedExpanded ? 'max-sm:h-[62vh]' : ''}`}
+                style={{ maskImage: feedMask, WebkitMaskImage: feedMask }}
+                onScroll={(ev) => {
+                  const el = ev.currentTarget;
+                  const horizontal = el.scrollWidth > el.clientWidth + 1;
+                  const atStart = horizontal ? el.scrollLeft <= 8 : el.scrollTop <= 8;
+                  const nearEnd = horizontal
+                    ? el.scrollLeft + el.clientWidth > el.scrollWidth - 160
+                    : el.scrollTop + el.clientHeight > el.scrollHeight - 160;
+                  setFeedMask(horizontal
+                    ? (atStart ? 'linear-gradient(to right, black 80%, transparent)' : 'linear-gradient(to right, transparent, black 10%, black 80%, transparent)')
+                    : (atStart ? 'linear-gradient(to bottom, black 78%, transparent)' : 'linear-gradient(to bottom, transparent, black 16%, black 78%, transparent)'));
+                  if (nearEnd) setFeedVisible(v => Math.min(v + 12, feedEvents.length));
+                }}
+              >
+                {feedEvents.slice(0, feedVisible).map((e: any) => {
+                  const changeFact = factForEvent(e);
+                  const changeTime = e.source_timestamp || e.created_at;
+                  const fresh = newEventIds.has(e.id) && !seenEventIds.has(e.id);
+                  const eConflict = conflictByEventId.get(e.id);
+                  const conflictPill = !eConflict ? null : eConflict.status !== 'resolved' ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white pl-1.5 pr-2 py-0.5 text-[11px] font-medium text-status-bad">
+                      {(() => { const Icon = STATUS_ICONS.disputed; return <Icon size={13} />; })()}
+                      {t('status.disputed')}
+                    </span>
+                  ) : eConflict.resolution?.startsWith('Kept') ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white pl-1.5 pr-2 py-0.5 text-[11px] font-medium text-ink-faint">
+                      <RiCloseLine size={13} aria-hidden="true" />
+                      {t('dashboard.declined')}
+                    </span>
+                  ) : null;
+                  return (
+                    <Fragment key={e.id}>
+                      <button
+                        type="button"
+                        onClick={() => { markEventSeen(e.id); if (changeFact) setSelectedFactId(changeFact.id); }}
+                        className={`block w-full rounded-xl px-3 py-2 text-left transition-colors hover:bg-black/[0.06] ${changeFact ? '' : 'cursor-default'}`}
+                      >
+                        <span className="mx-auto flex w-full max-w-[916px] items-center gap-3">
+                        <span className="mr-2 flex w-8 shrink-0 items-center justify-center max-sm:hidden" title={e.channel_name ? `#${e.channel_name}` : undefined} aria-hidden="true">{sourceIcon(e.source, 16)}</span>
+                        {e.author && (
+                          <span className="inline-flex h-7 w-7 shrink-0">
+                            {avatarFor(e)
+                              ? <img src={avatarFor(e)} alt={e.author} className="h-full w-full rounded-full object-cover" />
+                              : <Avatar name={e.author} className="text-[11px]" />}
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1 truncate">
+                          {e.author && <span className="font-medium text-ink">{e.author}</span>}{' '}
+                          <span className="text-ink-muted">{digestVerb(e)}</span>{' '}
+                          <span className="font-medium text-ink">{capitalize(e.subject || t('dashboard.newSignal'))}</span>
+                        </span>
+                        {conflictPill}
+                        {changeTime && (
+                          <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-ink-faint max-sm:hidden">
+                            <span className={`h-2 w-2 rounded-full ${fresh ? 'bg-unread' : 'opacity-0'}`} aria-hidden="true" />
+                            {formatCompact(changeTime)}
+                          </span>
+                        )}
+                        {changeTime && (
+                          <span className="hidden shrink-0 items-center gap-2 text-xs tabular-nums text-ink-faint max-sm:flex">
+                            <span className={`h-2 w-2 rounded-full ${fresh ? 'bg-unread' : 'opacity-0'}`} aria-hidden="true" />
+                            {formatCompact(changeTime)}
+                          </span>
+                        )}
+                        </span>
+                      </button>
+                    </Fragment>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedExpanded(v => !v)}
+                className="mx-auto mb-3 mt-1 hidden items-center gap-1 rounded-lg px-5 py-2.5 text-sm text-ink-ghost transition duration-200 active:scale-[0.98] hover:bg-black/[0.06] hover:text-ink-faint max-sm:flex"
+              >
+                {feedExpanded ? <RiArrowUpSLine size={14} /> : <RiArrowDownSLine size={14} />}
+                {feedExpanded ? 'Show less' : 'All activity'}
+              </button>
+          </section>
+        )}
+        <div className="mx-auto w-full max-w-[980px] px-3 pb-8 pt-5 sm:px-8 sm:pb-10 sm:pt-6">
+        <div className={`flex flex-col gap-y-14 transition-opacity ${loading ? 'opacity-50' : ''}`}>
+          {/* Single column: header → attention → decisions → activity. */}
+          <div className="flex min-w-0 flex-col">
+          <header>
+          {(state.stats.pendingEvents || 0) > 0 && (
+            <p role="status" className="text-xs text-ink-muted">
+              {t('dashboard.processingEvents', { count: state.stats.pendingEvents || 0 })}
+            </p>
+          )}
+          {actionError && <p role="alert" className="mt-3 text-sm text-red-700">{actionError}</p>}
+          </header>
+          </div>
+
+          {/* Attention: open conflicts and questions first — that's why the
+              user opened the page. */}
+          <div className="min-w-0">
             <section>
-              <SectionHeader
-                title={unresolvedCount > 0
-                  ? t('dashboard.needsAttentionCount', { count: unresolvedCount })
-                  : t('dashboard.needsAttention')}
-                caps={false}
-              />
+              {unresolvedCount > 0 ? (
+                <h1 className="mb-6 text-sm text-ink-faint">
+                  {unresolvedCount === 1
+                    ? t('dashboard.headlineOpenOne')
+                    : t('dashboard.headlineOpen', { count: unresolvedCount })}
+                </h1>
+              ) : (state.stats.activeIntegrations || 0) > 0 ? (
+                <p className="mb-6 text-sm text-ink-faint">{t('dashboard.headlineSettled')}</p>
+              ) : null}
               {(state.stats.deadLettered || 0) > 0 && (
                 <p className="mb-3 text-xs text-ink-faint">
-                  {t('dashboard.failedEvents', { count: state.stats.deadLettered || 0 })}
+                  {t('dashboard.failedEvents', { events: t((state.stats.deadLettered || 0) === 1 ? 'dashboard.eventCount' : 'dashboard.eventsCount', { count: state.stats.deadLettered || 0 }) })}
                 </p>
               )}
               {unresolvedCount === 0 ? (
@@ -954,796 +1227,441 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                     <p className="mt-1 text-[13px] leading-snug text-ink-faint">{t('dashboard.noQuestionsYetHint')}</p>
                   </div>
                 ) : (
-                <div className="flex items-start gap-3.5 rounded-card bg-fill-soft p-5">
-                  <svg viewBox="0 0 72 56" width="44" aria-hidden="true" className="shrink-0">
-                    <rect x="6" y="8" width="36" height="22" fill="#F0EAEC" />
-                    <rect x="14" y="14" width="36" height="22" fill="#A9C8DA" />
-                    <rect x="22" y="20" width="36" height="22" fill="#3B1523" />
-                    <circle cx="48" cy="37" r="13" fill="#fff" style={{ filter: 'drop-shadow(0 1px 3px rgba(21,26,35,0.16))' }} />
-                    <path d="M42 37.5 46 41.5 54 32.5" stroke="#151A23" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <div>
+                <div className="flex items-center gap-4 rounded-card border border-line-soft bg-white p-5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-status-ok-bg text-status-ok">
+                    <RiCheckLine size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-ink">{t('dashboard.allCaughtUp')}</p>
                     <p className="mt-0.5 text-[13px] leading-snug text-ink-faint">{t('dashboard.allCaughtUpHint')}</p>
                   </div>
+                  {state.currentState.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRegistryOpen(true);
+                        setTimeout(() => registryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+                      }}
+                      className="shrink-0 text-[13px] font-medium text-ink-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+                    >
+                      {t('dashboard.openRegistry')}
+                    </button>
+                  )}
                 </div>
                 )
               ) : (
-                <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {state.conflicts.filter((c: any) => c.status !== 'resolved').map((conflict: any) => {
                     const relatedFact = state.currentState.find((f: any) =>
                       f.id === conflict.previous_fact_id || normSubject(f.subject) === normSubject(conflict.subject));
-                    const actions = conflictActions(conflict.currentState, conflict.proposedEvent?.action, conflict.conflict_type);
                     const cardSource = conflict.proposedEvent?.raw?.source;
                     const cardAuthor = conflict.proposedEvent?.raw?.metadata?.author?.name || conflict.proposedEvent?.raw?.author_id;
                     const cardTime = conflict.proposedEvent?.raw?.timestamp || conflict.proposedEvent?.created_at;
                     const showAuthor = cardAuthor && !isRawExternalId(cardAuthor);
+                    const proposalAction = conflict.proposedEvent?.action;
+                    const questionKey = ['add', 'approve'].includes(proposalAction)
+                      ? 'dashboard.leadQuestion.add'
+                      : ['remove', 'reject'].includes(proposalAction)
+                        ? 'dashboard.leadQuestion.remove'
+                        : 'dashboard.leadQuestion.generic';
                     return (
                       <div
                         key={conflict.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => relatedFact && setSelectedFactId(relatedFact.id)}
-                        onKeyDown={(e) => { if (relatedFact && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedFactId(relatedFact.id); } }}
-                        className="cursor-pointer rounded-card border border-line bg-white p-5 pb-4 transition hover:border-line-strong"
+                        role="group"
+                        aria-labelledby={`question-${conflict.id}`}
+                        onClick={() => {
+                          if (relatedFact && !window.getSelection()?.toString()) setSelectedFactId(relatedFact.id);
+                        }}
+                        className={`group/card relative flex flex-col rounded-card border border-line-soft bg-white p-4 transition-colors hover:border-line-strong focus-within:border-line-strong sm:p-5 ${relatedFact ? 'cursor-pointer' : ''}`}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-[15px] font-semibold leading-snug text-ink">{capitalize(conflict.subject)}</p>
-                          <span onClick={(e) => e.stopPropagation()}>
-                            <CardMenu>
-                              {relatedFact && (
-                                <button onClick={() => setSelectedFactId(relatedFact.id)}
-                                  className="flex min-h-9 w-full items-center rounded-lg px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-fill">
-                                  {t('decisionAction.viewEvidence')}
-                                </button>
-                              )}
-                              {conflict.resolution !== 'needs_clarification' && (
-                                <>
-                                  <button onClick={() => resolveConflict(conflict.id, 'clarify')}
-                                    disabled={resolving === conflict.id}
-                                    className="flex min-h-9 w-full items-center rounded-lg px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-fill disabled:opacity-50">
-                                    {t('dashboard.notSure')}
-                                  </button>
-                                  <p className="px-3 pb-1.5 pt-1 text-xs leading-relaxed text-ink-faint">
-                                    {t('decisionAction.clarificationHelp')}
-                                  </p>
-                                </>
-                              )}
-                            </CardMenu>
-                          </span>
-                        </div>
-                        <p className="mt-2 text-[13px] leading-[1.6] text-ink-secondary">
-                          {conflict.description}
-                        </p>
-                        {(cardSource || showAuthor || cardTime) && (
-                          <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-faint">
-                            {cardSource === 'figma' ? <FigmaIcon size={14} /> : cardSource === 'slack' ? <SlackIcon size={14} /> : cardSource === 'linear' ? <LinearIcon size={14} /> : cardSource === 'telegram' ? <TelegramIcon size={14} /> : cardSource ? <RiFileTextLine size={12} className="text-green-500" /> : null}
-                            {showAuthor && <span className="text-ink-muted">{cardAuthor}</span>}
-                            {showAuthor && cardTime && <span aria-hidden="true" className="-mx-0.5">·</span>}
-                            {cardTime && formatRelative(cardTime)}
+                        {conflict.resolution === 'needs_clarification' ? (
+                          <p className="absolute -top-2.5 right-4 flex items-center gap-1 bg-white px-1.5 text-xs font-semibold leading-4 text-status-wait">
+                            <RiTimeLine size={12} aria-hidden="true" />{t('decisionAction.awaitingClarification')}
+                          </p>
+                        ) : relatedFact && settledStatus(relatedFact.current_state) !== 'needsDecision' && (
+                          <p className="absolute -top-2.5 right-4 bg-white px-1.5 text-xs font-semibold leading-4" title={t('dashboard.currentRecord')}>
+                            <span className="font-normal text-ink-ghost">{t('dashboard.currentPrefix')}</span>
+                            <span className={`${{ approved: 'text-status-ok', inProgress: 'text-status-info', outOfScope: 'text-ink-faint' }[settledStatus(relatedFact.current_state) as 'approved' | 'inProgress' | 'outOfScope']}`}>
+                              {t(`status.${settledStatus(relatedFact.current_state)}`)}
+                            </span>
                           </p>
                         )}
-                        {conflict.resolution === 'needs_clarification' ? (
-                          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1" onClick={(e) => e.stopPropagation()}>
-                            <span className="inline-flex items-center gap-1 text-[13px] font-medium text-amber-700">
-                              <RiTimeLine size={13} aria-hidden="true" />{t('decisionAction.awaitingClarification')}
+                        <h2 id={`question-${conflict.id}`} className="max-w-2xl break-words text-base font-medium leading-snug text-ink">
+                          {conflict.question || conflict.proposedEvent?.decision_summary || t(questionKey, { subject: capitalize(conflict.subject) })}
+                        </h2>
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 pt-2.5 text-xs">
+                          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-ink-muted">
+                            {cardSource === 'figma' ? <FigmaIcon size={13} /> : cardSource === 'slack' ? <SlackIcon size={13} /> : cardSource === 'linear' ? <LinearIcon size={13} /> : cardSource === 'telegram' ? <TelegramIcon size={13} /> : cardSource ? <RiFileTextLine size={11} className="text-green-500" /> : null}
+                            <span>
+                              {showAuthor && t('dashboard.raisedBy', { author: cardAuthor })}
+                              {showAuthor && cardTime && ' · '}
+                              {cardTime && <span className="text-ink-faint">{formatRelative(cardTime)}</span>}
                             </span>
-                            <button
-                              onClick={() => resolveConflict(conflict.id, 'reopen')}
-                              disabled={resolving === conflict.id}
-                              className="inline-flex min-h-8 items-center gap-1.5 text-[13px] text-ink-muted underline-offset-4 transition-colors enabled:hover:text-ink enabled:hover:underline disabled:opacity-50"
-                            >
-                              {resolving === conflict.id && resolvingDecision === 'reopen' && (
-                                <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />
-                              )}
-                              {t('dashboard.undo')}
-                            </button>
-                          </div>
-                        ) : (
-                          <>
-                          {(actions.acceptKey || (actions.keepKey && relatedFact)) && (
-                          <div className="mt-4 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                            {actions.acceptKey && (
-                              <button
-                                onClick={() => resolveConflict(conflict.id, 'accept_new', conflict.proposedEvent.action)}
-                                disabled={resolving === conflict.id}
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1 text-[13px] font-medium text-ink-secondary transition-colors enabled:hover:border-line-strong enabled:hover:text-ink disabled:opacity-50 sm:min-h-8"
-                              >
-                                {resolving === conflict.id && resolvingDecision === 'accept_new' && (
-                                  <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />
-                                )}
-                                {t(actions.acceptKey, { subject: conflict.subject })}
-                              </button>
-                            )}
-                            {actions.keepKey && relatedFact && <button
-                              onClick={() => resolveConflict(conflict.id, 'keep_current')}
-                              disabled={resolving === conflict.id}
-                              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1 text-[13px] font-medium text-ink-secondary transition-colors enabled:hover:border-line-strong enabled:hover:text-ink disabled:opacity-50 sm:min-h-8"
-                            >
-                              {resolving === conflict.id && resolvingDecision === 'keep_current' && (
-                                <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />
-                              )}
-                              {t(actions.keepKey, { subject: conflict.subject })}
-                            </button>}
-                          </div>
-                          )}
-                          {resolving === conflict.id && resolvingDecision === 'clarify' && (
-                            <p className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-ink-muted">
-                              <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />{t('dashboard.updating')}
-                            </p>
-                          )}
-                          </>
-                        )}
+                          </p>
+                        </div>
                       </div>
                     );
                   })}
                 </div>
               )}
                   {state.conflicts.some((c: any) => c.status === 'resolved') && (
-                    <details className="group space-y-0.5 pt-1">
-                      <summary className="flex cursor-pointer list-none items-center gap-1.5 py-2 text-xs text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
-                        <RiArrowRightSLine size={14} aria-hidden="true" className="shrink-0 text-ink-faint transition-transform duration-150 group-open:rotate-90" />
+                    <details className="group mt-5 space-y-0.5">
+                      <summary className="flex cursor-pointer list-none items-center gap-1.5 py-2 text-sm text-ink-faint transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+                        <RiArrowRightSLine size={14} aria-hidden="true" className="shrink-0 text-ink-ghost transition-transform duration-150 group-open:rotate-90" />
                         {t('dashboard.resolvedQuestions')}
                         <span className="text-ink-ghost">{state.conflicts.filter((c: any) => c.status === 'resolved').length}</span>
                       </summary>
-                      {state.conflicts.filter((c: any) => c.status === 'resolved').map((conflict: any) => {
-                        // The route settles the outcome on the linked fact — show it
-                        // instead of the raw "Accepted: x" string stored in resolution.
-                        const rFact = state.currentState.find((f: any) =>
-                          f.id === conflict.previous_fact_id || normSubject(f.subject) === normSubject(conflict.subject));
-                        const outcome = rFact ? t(`status.${displayStatus(rFact, false, prevSettledFor(rFact))}`) : null;
-                        const customNote = conflict.resolution && !/^(Accepted|Kept current state|Resolved manually)/.test(conflict.resolution)
-                          ? conflict.resolution : null;
-                        const detail = outcome || customNote;
-                        return (
-                        <div key={conflict.id} className="flex items-center gap-2 rounded-lg py-1.5 sm:px-2">
-                          <RiCheckLine size={14} className="flex-shrink-0 text-emerald-600" />
-                          <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-xs">
-                            <span className="truncate text-ink-muted">{capitalize(conflict.subject)}</span>
-                            {detail && (
-                              <>
-                                <span className="-mx-0.5 shrink-0 text-ink-ghost">·</span>
-                                <span className="min-w-0 truncate text-ink-faint">{detail}</span>
-                              </>
-                            )}
-                          </span>
-                          <button
-                            onClick={() => unresolveConflict(conflict.id)}
-                            disabled={resolving === conflict.id}
-                            className="flex-shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium text-ink-faint transition-colors hover:bg-fill hover:text-ink-secondary disabled:opacity-50"
-                          >
-                            {resolving === conflict.id ? t('dashboard.updating') : t('dashboard.undo')}
-                          </button>
-                        </div>
-                        );
-                      })}
-                    </details>
-                  )}
-            </section>
-          </div>
-
-
-          {/* Left column: header + active sections stack vertically, independent
-              of the aside's height (no row spanning → no forced row heights). */}
-          <div className="order-1 flex min-w-0 flex-col gap-10 lg:w-[calc(66.6667%-1.5rem)]">
-          <header className="-mb-4">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <h1 className="min-w-0 text-[30px] font-bold tracking-tight text-ink">
-              {selectedProject?.name || 'Project'}
-            </h1>
-            {(isSampleProject || selectedProject?.description || lastUpdated || latestSourceCheck) && (
-            <details ref={aboutRef} className="group relative mt-1 shrink-0">
-              <summary aria-label={t('dashboard.projectDetails')} title={t('dashboard.projectDetails')}
-                className="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-full text-ink-ghost transition-colors hover:text-ink-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 [&::-webkit-details-marker]:hidden">
-                <RiInformationLine size={18} />
-              </summary>
-              <div
-                aria-hidden="true"
-                onPointerDown={() => { if (aboutRef.current) aboutRef.current.open = false }}
-                className="fixed inset-0 z-40 hidden bg-black/30 group-open:max-sm:block group-open:max-sm:animate-[sheet-fade_.2s_ease-out]"
-              />
-              <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-panel bg-white p-4 shadow-float max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:animate-[sheet-up_.28s_cubic-bezier(.32,.72,0,1)] sm:w-80">
-                <div aria-hidden="true" className="mx-auto mb-3 hidden h-1 w-9 rounded-full bg-line max-sm:block" />
-                {selectedProject?.description && (
-                  <p className="text-sm leading-relaxed text-ink-secondary">{selectedProject.description}</p>
-                )}
-                {(lastUpdated || latestSourceCheck || (state.stats.pendingEvents || 0) > 0) && (
-                  <p className={`text-xs leading-relaxed text-ink-faint ${selectedProject?.description ? 'mt-2.5' : ''}`}>
-                    {lastUpdated && <>{t('dashboard.updated')} {formatRelative(lastUpdated)}</>}
-                    {latestSourceCheck && (
-                      <>{lastUpdated ? ' · ' : ''}{t('dashboard.sourcesChecked')} {formatRelative(latestSourceCheck)}</>
-                    )}
-                    {(state.stats.pendingEvents || 0) > 0 && (
-                      <>{(lastUpdated || latestSourceCheck) ? ' · ' : ''}{t('dashboard.processingEvents', { count: state.stats.pendingEvents || 0 })}</>
-                    )}
-                  </p>
-                )}
-                {isSampleProject && (
-                  <p className={`rounded-lg bg-amber-100 px-3 py-2 text-xs leading-relaxed text-amber-800 ${selectedProject?.description || lastUpdated || latestSourceCheck || (state.stats.pendingEvents || 0) > 0 ? 'mt-3' : ''}`}>
-                    {t('dashboard.sampleNotice')}
-                  </p>
-                )}
-              </div>
-            </details>
-            )}
-          </div>
-          {sinceDigest && (sinceDigest.updates + sinceDigest.questions + sinceDigest.decisions) > 0 && (
-            <p className="mt-2 text-[13px] leading-snug text-ink-muted">
-              {t('dashboard.sinceVisit', { when: formatDateFull(new Date(visitBaseline as number).toISOString()) })}
-              {' — '}
-              {[
-                sinceDigest.updates > 0 && `${sinceDigest.updates} ${tp(sinceDigest.updates, 'plural.newUpdate')}`,
-                sinceDigest.questions > 0 && `${sinceDigest.questions} ${tp(sinceDigest.questions, 'plural.newQuestion')}`,
-                sinceDigest.decisions > 0 && `${sinceDigest.decisions} ${tp(sinceDigest.decisions, 'plural.decisionChanged')}`,
-              ].filter(Boolean).join(' · ')}
-            </p>
-          )}
-          {(state.stats.pendingEvents || 0) > 0 && (
-            <p role="status" className="mt-3 text-xs text-ink-muted">
-              {t('dashboard.processingEvents', { count: state.stats.pendingEvents || 0 })}
-            </p>
-          )}
-          {actionError && <p role="alert" className="mt-3 text-sm text-red-700">{actionError}</p>}
-          </header>
-
-            {/* Current state — aggregate meta lives in the project header */}
-            <section>
-              {state.currentState.length > 0 && (
-                <div className={`mb-8 flex items-center gap-3`}>
-                  <div role="group" aria-label={t('dashboard.filterByState')}
-                    className="flex h-3 min-w-0 flex-1 overflow-visible rounded-full bg-fill">
-                    {(['approved', 'inProgress', 'needsDecision', 'disputed', 'outOfScope'] as const).map(k =>
-                      stateCounts[k] > 0 && (
-                        <button key={k} type="button"
-                          aria-pressed={stateFilter === k}
-                          onClick={() => { setStateFilter(stateFilter === k ? null : k); setShowAllFacts(false); }}
-                          className={`${STATUS_COLORS[k].bar} group relative transition-opacity first:rounded-l-full last:rounded-r-full before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] ${stateFilter && stateFilter !== k ? 'opacity-20 hover:opacity-100' : 'opacity-90 hover:opacity-100'}`}
-                          style={{ flexGrow: stateCounts[k] }}
-                        >
-                          <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink px-2 py-1 text-xs text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
-                            {t(`status.${k}`)}<span className="ml-2 text-white/60">{stateCounts[k]}</span>
-                          </span>
-                        </button>
-                      ),
-                    )}
-                  </div>
-                  <button type="button" aria-pressed={!stateFilter}
-                    onClick={() => { setStateFilter(null); setShowAllFacts(false); }}
-                    className={`shrink-0 rounded-lg px-2.5 py-1 text-xs transition-colors ${!stateFilter ? 'bg-fill font-medium text-ink' : 'text-ink-faint hover:text-ink'}`}>
-                    {stateFilter ? t('dashboard.reset') : (
-                      <>{t('dashboard.allAreas')}<span className="ml-1.5 text-ink-faint">{state.currentState.length}</span></>
-                    )}
-                  </button>
-                </div>
-              )}
-              {state.currentState.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-card bg-fill-soft px-6 py-12 text-center">
-                  <span className="flex items-center gap-3">
-                    <FigmaIcon size={16} />
-                    <SlackIcon size={16} />
-                    <TelegramIcon size={16} />
-                    <LinearIcon size={16} />
-                  </span>
-                  <p className="mt-4 text-sm text-ink-muted">{t('dashboard.connectToSeeState')}</p>
-                  <a
-                    href={selectedProjectId ? `/integrations?projectId=${selectedProjectId}` : '/integrations'}
-                    className="mt-5 inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 hover:bg-[var(--accent-hover)]"
-                  >
-                    {t('nav.connectSources')}
-                  </a>
-                </div>
-              ) : (
-                (() => {
-                  const sortedFacts = (stateFilter ? state.currentState.filter(f => factStatus.get(f.id) === stateFilter) : state.currentState).slice().sort((a: any, b: any) => {
-                    // Agreements lead here; open questions already have their
-                    // own column and remain available through the filter.
-                    const priority: Record<string, number> = { approved: 0, inProgress: 1, needsDecision: 2, disputed: 3, outOfScope: 4 };
-                    const pa = priority[factStatus.get(a.id) || 'needsDecision'] ?? 5;
-                    const pb = priority[factStatus.get(b.id) || 'needsDecision'] ?? 5;
-                    if (pa !== pb) return pa - pb;
-                    return (a.subject || '').toLowerCase().localeCompare((b.subject || '').toLowerCase());
-                  });
-                  const renderFactCard = (fact: any) => {
-                    const status = factStatus.get(fact.id) || 'needsDecision';
-                    const event = displayEvent(fact);
-                    const isFresh = fact.last_updated_at
-                      && Date.now() - new Date(fact.last_updated_at).getTime() < FRESH_WINDOW_MS;
-                    const relatedConflict = conflictForFact(fact);
-                    const pill = relatedConflict ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-medium text-rose-800">
-                        <RiErrorWarningLine size={13} />
-                        {t('status.disputed')}
-                      </span>
-                    ) : (
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_COLORS[status].pill}`}>
-                        {STATUS_ICONS[status]}
-                        {t(`status.${status}`)}
-                      </span>
-                    );
-                    return (
-                      <button
-                        type="button"
-                        key={fact.id}
-                        onClick={() => setSelectedFactId(fact.id)}
-                        className="group relative flex w-[80vw] max-w-[320px] shrink-0 snap-start flex-col rounded-card border border-line bg-white p-4 text-left transition hover:border-line-strong focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 sm:w-auto sm:max-w-none sm:snap-align-none sm:p-5"
-                      >
-                        {isFresh && (
-                          <span className="absolute right-4 top-5 hidden text-[11px] leading-none text-ink-ghost sm:block">
-                            {t('dashboard.updatedShort')} {formatRelative(fact.last_updated_at)}
-                          </span>
-                        )}
-                        <div className="flex items-center justify-between gap-3">
-                          <p className={`min-w-0 text-[15px] font-semibold leading-snug text-ink ${isFresh ? 'sm:pr-24' : ''}`}>{capitalize(fact.subject)}</p>
-                          <span className="shrink-0 sm:hidden">{pill}</span>
-                        </div>
-                        {relatedConflict ? (
-                          <span className="mt-2 hidden w-fit sm:inline-flex">{pill}</span>
-                        ) : (
-                          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="hidden sm:inline-flex">{pill}</span>
-                            {fact.current_value?.scope && (
-                              <span className="text-xs text-ink-faint">{fact.current_value.scope}</span>
-                            )}
-                            {event && (
-                              <span className="text-[11px] text-ink-ghost">{t(`event.${event}`)}</span>
-                            )}
-                            {isFresh && (
-                              <span className="text-[11px] text-ink-ghost sm:hidden">
-                                {t('dashboard.updatedShort')} {formatRelative(fact.last_updated_at)}
-                              </span>
-                            )}
-                          </p>
-                        )}
-                        {(fact.current_value?.decision_summary || fact.evidence_summary) && (
-                          <p className="mt-2.5 line-clamp-2 text-xs leading-[1.5] text-ink-muted">
-                            {fact.current_value?.decision_summary || fact.evidence_summary}
-                          </p>
-                        )}
-                      </button>
-                    );
-                  };
-                  return (
-                    <>
-                      <div className={`-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:scroll-px-0 sm:px-0 sm:pb-0 sm:[scrollbar-width:auto] xl:grid-cols-3 [&::-webkit-scrollbar]:hidden ${showAllFacts ? '' : 'sm:[&>*:nth-child(n+7)]:hidden'}`}>
-                        {sortedFacts.map(fact => renderFactCard(fact))}
-                      </div>
-                      {sortedFacts.length > 6 && (
-                        <button type="button" onClick={() => setShowAllFacts(v => !v)} aria-expanded={showAllFacts}
-                          className="mt-4 hidden min-h-11 text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline sm:block">
-                          {showAllFacts ? t('dashboard.showLess') : t('dashboard.showAllDecisions', {
-                            count: sortedFacts.length,
-                          })}
-                        </button>
-                      )}
-                    </>
-                  );
-                })()
-              )}
-            </section>
-
-          </div>
-          {/* Activity — bottom of the flow: after the attention column on
-              mobile, under the decisions column on desktop. */}
-          <div className="order-3 min-w-0 lg:mt-10 lg:w-[calc(66.6667%-1.5rem)]">
-          {/* Unread events live in Activity, independent of its period filter. */}
-          {state.stats.activeIntegrations === 0 ? (
-          <section>
-            <h2 className="text-base font-semibold text-ink">{t('dashboard.activity.unread')}</h2>
-            <p className="mt-4 text-sm text-ink-faint">{t('dashboard.connectToSeeChanges')}</p>
-          </section>
-          ) : (<>
-          {activityFilter === 'unread' && (
-          <section>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-4 sm:mb-4 sm:h-8 sm:flex-nowrap">
-                {activityToggle}
-                {newSinceVisit.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={markUpdatesRead}
-                    disabled={resolving === 'mark-read'}
-                    className="text-xs text-ink-faint transition-colors hover:text-ink disabled:opacity-50"
-                  >
-                    {t('dashboard.markRead')}
-                  </button>
-                )}
-              </div>
-              {newSinceVisit.length === 0 ? (
-                <div className="flex flex-col items-center py-8">
-                  <svg viewBox="0 0 96 76" width="72" aria-hidden="true">
-                    <rect x="8" y="10" width="48" height="30" fill="#F0EAEC" />
-                    <rect x="18" y="18" width="48" height="30" fill="#A9C8DA" />
-                    <rect x="28" y="26" width="48" height="30" fill="#3B1523" />
-                    <circle cx="64" cy="48" r="15" fill="#fff" style={{ filter: 'drop-shadow(0 1px 3px rgba(21,26,35,0.14))' }} />
-                    <path d="M57 48.5 62 53.5 71.5 43.5" stroke="#151A23" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <p className="mt-4 text-sm text-ink-faint">{t('dashboard.nothingNew')}</p>
-                </div>
-                ) : (
-                <div className="divide-y divide-line-soft">
-                  {(showAllUpdates ? newSinceVisit : newSinceVisit.slice(0, 10)).map((event: any) => {
-                    const eventTime = event.source_timestamp || event.created_at;
-                    const source = event.source || 'figma';
-                    const expanded = expandedEvents.has(event.id);
-                    return (
-                      <div key={event.id} className="transition-colors hover:border-b-transparent [&:has(+_*:hover)]:border-b-transparent">
-                        <div className="relative -mx-3 flex items-start gap-3 rounded-lg px-3 py-4 transition-colors hover:bg-fill">
-                        <span className="w-16 flex-shrink-0 pt-0.5 text-xs tabular-nums text-ink-faint">
-                          {formatRelative(eventTime)}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <button type="button" onClick={() => toggleEventDetails(event.id)}
-                            aria-expanded={expandedEvents.has(event.id)}
-                            className="text-left text-sm font-medium text-ink after:absolute after:inset-0 after:content-['']">
-                            {capitalize(emojify(event.decision_summary || event.reason || event.subject || ''))}
-                          </button>
-                          <p className="mt-0.5 truncate text-xs text-ink-muted">
-                            {capitalize(event.subject)}
-                            {event.status === 'pending' && (
-                              <span className="text-ink-faint"> · {t('event.unconfirmed')}</span>
-                            )}
-                          </p>
-                          {expandedEvents.has(event.id) && (
-                            <div className="relative z-10 mt-2 rounded-lg bg-fill px-3 py-2 text-sm text-ink-secondary">
-                              {event.content && <p className="whitespace-pre-wrap">{emojify(event.content)}</p>}
-                              {event.source_url && <a href={event.source_url} target="_blank" rel="noopener noreferrer"
-                                className="mt-2 inline-block underline underline-offset-4">{t('dashboard.viewSource')}</a>}
-                              {!event.content && !event.source_url && <p>{t('dashboard.noEvidence')}</p>}
-                            </div>
-                          )}
-                        </div>
-                        <span className="flex flex-shrink-0 items-center gap-3 text-xs text-ink-faint">
-                          {event.status === 'pending' && (
-                            <>
-                              <button
-                                type="button"
-                                disabled={resolving === event.id}
-                                onClick={() => confirmCandidate(event.id)}
-                                className="relative z-10 rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50"
-                              >
-                                {t('event.confirm')}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={resolving === event.id}
-                                onClick={() => rejectCandidate(event.id)}
-                                className="relative z-10 rounded-full px-2 py-0.5 text-[11px] font-medium text-ink-faint transition-colors hover:text-ink disabled:opacity-50"
-                              >
-                                {t('event.dismiss')}
-                              </button>
-                            </>
-                          )}
-                          <span className="flex items-center gap-2.5">
-                            {event.author && !isRawExternalId(event.author) && (
-                              <span className="max-w-[84px] truncate">{event.author}</span>
-                            )}
-                            {source === 'figma' ? <FigmaIcon size={14} /> : source === 'slack' ? <SlackIcon size={14} /> : source === 'linear' ? <LinearIcon size={14} /> : source === 'telegram' ? <TelegramIcon size={14} /> : <RiFileTextLine size={12} className="text-green-600" />}
-                          </span>
-                        </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {newSinceVisit.length > 10 && (
-                <button type="button" onClick={() => setShowAllUpdates(v => !v)} className="min-h-11 text-sm text-ink-muted hover:text-ink">
-                  {showAllUpdates ? t('dashboard.showLess') : t('dashboard.showMore', { count: newSinceVisit.length - 10 })}
-                </button>
-              )}
-            </section>
-          )}
-
-            {/* Activity */}
-            {activityFilter === 'all' && (
-            <section>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-4 sm:mb-4 sm:h-8 sm:flex-nowrap">
-                {activityToggle}
-                <div className="flex flex-shrink-0 gap-1 rounded-lg bg-fill/60 p-1 max-sm:w-full">
-                  {PERIODS.map((p) => (
-                    <button
-                      key={p.value}
-                      onClick={() => handlePeriodChange(p.value)}
-                      className={`rounded-md px-3 py-1 text-xs font-medium transition-colors max-sm:flex-1 max-sm:py-1.5 ${
-                        period === p.value
-                          ? 'bg-white text-ink'
-                          : 'text-ink-muted hover:text-ink-secondary'
-                      }`}
-                    >
-                      {p.value === 'all' ? t('dashboard.periodAll') : p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {state.whatChanged.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-card bg-fill-soft px-6 py-12 text-center">
-                  <RiHistoryLine size={28} className="text-ink-ghost" />
-                  {state.currentState.length === 0 ? (
-                    <p className="mt-3 text-sm text-ink-secondary">{t('dashboard.connectToSeeChanges')}</p>
-                  ) : (
-                    <>
-                      <p className="mt-3 text-sm text-ink-secondary">
-                        {period === 'all'
-                          ? t('dashboard.noChangesAll')
-                          : t('dashboard.noChangesPeriod', { period: t(`dashboard.${period}`) })}
-                      </p>
-                      <div className="mt-2.5 flex justify-center gap-4">
-                        {period !== '7d' && (
-                          <button onClick={() => handlePeriodChange('7d')} className="text-[13px] text-ink-muted underline-offset-4 transition hover:text-ink hover:underline">{t('dashboard.7d')}</button>
-                        )}
-                        {period !== '30d' && (
-                          <button onClick={() => handlePeriodChange('30d')} className="text-[13px] text-ink-muted underline-offset-4 transition hover:text-ink hover:underline">{t('dashboard.30d')}</button>
-                        )}
-                        {period !== 'all' && (
-                          <button onClick={() => handlePeriodChange('all')} className="text-[13px] text-ink-muted underline-offset-4 transition hover:text-ink hover:underline">{t('dashboard.all')}</button>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              ) : (
-                <div>
-                  {displayDates.map((date) => (
-                    <div key={date} className="mb-6">
-                      <p className="mb-1 text-xs font-medium text-ink-faint">{date}</p>
-                      <div className="divide-y divide-line-soft">
-                        {groupedEvents[date].map((event: any) => {
-                          const eventTime = event.source_timestamp || event.created_at;
-                          const source = event.source || 'figma';
-                          const showOriginal = event.content && !isDuplicateText(event.content, event.reason);
-                          const expandable = Boolean(showOriginal || event.source_url);
-                          const expanded = expandable && expandedEvents.has(event.id);
+                      <div className="mt-2 rounded-card border border-line-soft bg-white p-1.5">
+                        {state.conflicts.filter((c: any) => c.status === 'resolved').map((conflict: any) => {
+                          // The route settles the outcome on the linked fact — show it
+                          // instead of the raw "Accepted: x" string stored in resolution.
+                          const rFact = state.currentState.find((f: any) =>
+                            f.id === conflict.previous_fact_id || normSubject(f.subject) === normSubject(conflict.subject));
+                          const outcome = rFact ? t(`status.${displayStatus(rFact, false, prevSettledFor(rFact))}`) : null;
+                          const customNote = conflict.resolution && !/^(Accepted|Kept current state|Resolved manually)/.test(conflict.resolution)
+                            ? conflict.resolution : null;
+                          const detail = outcome || customNote;
                           return (
-                            <div key={event.id} className="transition-colors hover:border-b-transparent [&:has(+_*:hover)]:border-b-transparent">
+                          <div key={conflict.id} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors hover:bg-fill-soft">
+                            <RiCheckLine size={14} className="shrink-0 text-status-ok" />
                             <button
                               type="button"
-                              aria-expanded={expandable ? expandedEvents.has(event.id) : undefined}
-                              onClick={expandable ? () => toggleEventDetails(event.id) : undefined}
-                              className={`-mx-2 w-[calc(100%+1rem)] rounded-lg px-2 py-2.5 text-left transition-colors ${expandable ? 'hover:bg-fill' : 'cursor-default'}`}
+                              onClick={() => rFact && setSelectedFactId(rFact.id)}
+                              disabled={!rFact}
+                              className="min-w-0 flex-1 truncate text-left text-sm text-ink-secondary enabled:hover:text-ink disabled:cursor-default"
                             >
-                              <div className="flex items-start gap-3">
-                                <span className="w-10 flex-shrink-0 pt-0.5 text-xs tabular-nums text-ink-faint">
-                                  {formatTime(eventTime)}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <span className="text-sm font-medium text-ink">{capitalize(event.reason)}</span>
-                                  <span className="ml-2 text-xs text-ink-faint">
-                                    {capitalize(event.subject)} · {event.action}
-                                  </span>
-                                </div>
-                                <span className="flex flex-shrink-0 items-center gap-2.5 text-xs text-ink-faint">
-                                  {event.author && !isRawExternalId(event.author) && (
-                                    <span className="max-w-[84px] truncate">{event.author}</span>
-                                  )}
-                                  {source === 'figma' ? <FigmaIcon size={14} /> : source === 'slack' ? <SlackIcon size={14} /> : source === 'linear' ? <LinearIcon size={14} /> : source === 'telegram' ? <TelegramIcon size={14} /> : <RiFileTextLine size={12} className="text-green-600" />}
-                                </span>
-                              </div>
+                              {capitalize(conflict.subject)}
+                              {detail && <span className="text-ink-faint"> · {detail}</span>}
                             </button>
-                              {expandedEvents.has(event.id) && expandable && (
-                                <div className="mt-2 rounded-lg bg-fill px-3 py-2 text-sm text-ink-secondary">
-                                  {showOriginal && (
-                                    <>
-                                      <p className="text-xs font-medium text-ink-faint">{t('dashboard.originalMessage')}</p>
-                                      <p className="mt-1">{emojify(event.content)}</p>
-                                    </>
-                                  )}
-                                  {event.source_url && (
-                                    <a
-                                      href={event.source_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="mt-2 inline-flex items-center gap-0.5 text-xs text-ink-muted underline-offset-4 transition hover:text-ink hover:underline"
-                                    >
-                                      {t('dashboard.viewSource')}
-                                      <RiArrowRightUpLine size={13} />
-                                    </a>
-                                  )}
-                                </div>
-                              )}
-                            </div>
+                            {conflict.resolved_at && (
+                              <span className="shrink-0 text-xs text-ink-ghost">{formatRelative(conflict.resolved_at)}</span>
+                            )}
+                            <button
+                              onClick={() => unresolveConflict(conflict.id)}
+                              disabled={resolving === conflict.id}
+                              className="shrink-0 text-xs font-medium text-ink-faint transition-colors hover:text-ink-secondary disabled:opacity-50"
+                            >
+                              {resolving === conflict.id ? t('dashboard.updating') : t('dashboard.undo')}
+                            </button>
+                          </div>
                           );
                         })}
                       </div>
-                    </div>
-                  ))}
-
-                  {hiddenCount > 0 && !expanded && (
+                    </details>
+                  )}
+                  {(state.pendingCandidates || []).length > 0 && (
                     <button
-                      onClick={() => setExpanded(true)}
-                      className="flex items-center gap-1 text-sm text-ink-muted underline-offset-4 transition hover:text-ink hover:underline"
+                      type="button"
+                      onClick={() => setClarifyOpen(true)}
+                      className="mt-14 flex w-full items-center gap-1.5 py-2 text-left text-sm text-ink-faint transition-colors hover:text-ink"
                     >
-                      {t('dashboard.showMore', { count: hiddenCount })}
-                      <RiArrowDownSLine size={16} />
+                      {t('dashboard.clarifyEyebrow')}
+                      <span className="text-ink-ghost">{(state.pendingCandidates || []).length}</span>
+                      <RiArrowRightSLine size={14} aria-hidden="true" className="shrink-0 text-ink-ghost" />
                     </button>
                   )}
-
-                  {expanded && sortedDates.length > 2 && (
-                    <button
-                      onClick={() => setExpanded(false)}
-                      className="flex items-center gap-1 text-sm text-ink-muted underline-offset-4 transition hover:text-ink hover:underline"
-                    >
-                      {t('dashboard.showLess')}
-                      <RiArrowUpSLine size={16} />
-                    </button>
+                  {state.currentState.length > 0 && (
+                    <section ref={registryRef} aria-label={t('dashboard.allDecisions')} className="mt-14">
+                      <div className="flex items-baseline gap-4 py-2">
+                        <span className="text-sm text-ink-faint">
+                          {t('dashboard.registryCounts', {
+                            decisions: t(state.currentState.length === 1 ? 'dashboard.decisionCount' : 'dashboard.decisionsCount', { count: state.currentState.length }),
+                            sources: t(activeSources.length === 1 ? 'dashboard.sourceCount' : 'dashboard.sourcesCount', { count: activeSources.length }),
+                          })}
+                          {latestSourceCheck && (
+                            <span className="text-ink-ghost"> · {t('dashboard.checkedAt', { when: formatRelative(latestSourceCheck) })}</span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="mt-3 divide-y divide-line-soft rounded-card border border-line-soft bg-white">
+                      {registryOpen && (
+                        <div className="flex flex-wrap items-center gap-x-1 gap-y-2 px-4 py-3">
+                          {(['all', 'approved', 'inProgress', 'needsDecision', 'disputed', 'outOfScope'] as const)
+                            .filter((k) => k === 'all' || stateCounts[k] > 0)
+                            .map((k) => {
+                              const active = (k === 'all' && !stateFilter) || stateFilter === k;
+                              return (
+                                <button
+                                  key={k}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setStateFilter(k === 'all' ? null : k)}
+                                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition duration-200 active:scale-[0.98] ${active ? 'bg-ink text-white' : 'text-ink-faint hover:bg-fill-soft hover:text-ink-secondary'}`}
+                                >
+                                  {k === 'all' ? t('dashboard.filterAll') : t(`status.${k}`)}
+                                </button>
+                              );
+                            })}
+                          <div className="ml-3 flex min-w-48 flex-1 items-center gap-2 rounded-xl bg-fill-soft px-3 py-2 text-sm">
+                            <RiSearchLine size={15} aria-hidden="true" className="shrink-0 text-ink-faint" />
+                            <input
+                              type="search"
+                              aria-label={t('dashboard.searchRegistry')}
+                              value={registryQuery}
+                              onChange={(e) => setRegistryQuery(e.target.value)}
+                              placeholder={t('dashboard.searchRegistry')}
+                              className="w-full bg-transparent text-ink outline-none placeholder:text-ink-faint"
+                            />
+                            {registryQuery && (
+                              <button
+                                type="button"
+                                onClick={() => setRegistryQuery('')}
+                                aria-label={t('auth.close')}
+                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-white hover:text-ink-secondary"
+                              >
+                                <RiCloseLine size={13} aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                        {(registryOpen ? registryFacts : sortedFacts.slice(0, 5)).map((fact: any) => {
+                          const fStatus = factStatus.get(fact.id) || 'needsDecision';
+                          const fSource = factSource.get(fact.id);
+                          return (
+                            <button
+                              key={fact.id}
+                              type="button"
+                              onClick={() => setSelectedFactId(fact.id)}
+                              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors first:rounded-t-card last:rounded-b-card hover:bg-fill-soft focus-visible:bg-fill-soft focus-visible:outline-none"
+                            >
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center text-ink-faint">
+                                {fSource === 'figma' ? <FigmaIcon size={14} /> : fSource === 'slack' ? <SlackIcon size={14} /> : fSource === 'linear' ? <LinearIcon size={14} /> : fSource === 'telegram' ? <TelegramIcon size={14} /> : null}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate text-sm text-ink">{capitalize(fact.subject)}</span>
+                              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full pl-1.5 pr-2 py-0.5 text-[11px] font-medium ${STATUS_COLORS[fStatus].pill}`}>
+                                {(() => { const Icon = STATUS_ICONS[fStatus]; return <Icon size={13} />; })()}
+                                {t(`status.${fStatus}`)}
+                              </span>
+                              {fact.last_updated_at && (
+                                <span className="shrink-0 text-xs text-ink-ghost">{formatRelative(fact.last_updated_at)}</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                        {registryOpen && registryFacts.length === 0 && (
+                          <p className="px-4 py-6 text-center text-sm text-ink-faint">{t('dashboard.noResults')}</p>
+                        )}
+                        {!registryOpen && sortedFacts.length > 5 && (
+                          <button
+                            type="button"
+                            onClick={() => setRegistryOpen(true)}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-b-card px-4 py-3 text-sm font-medium text-ink-muted transition-colors hover:bg-fill-soft hover:text-ink"
+                          >
+                            {t('dashboard.allDecisions')}
+                            <span className="text-ink-ghost">{sortedFacts.length}</span>
+                            <RiArrowRightSLine size={14} aria-hidden="true" className="shrink-0 rotate-90 text-ink-faint" />
+                          </button>
+                        )}
+                        {registryOpen && (
+                          <button
+                            type="button"
+                            onClick={() => { setRegistryOpen(false); setRegistryQuery(''); setStateFilter(null); }}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-b-card px-4 py-3 text-sm font-medium text-ink-muted transition-colors hover:bg-fill-soft hover:text-ink"
+                          >
+                            {t('dashboard.showLess')}
+                            <RiArrowRightSLine size={14} aria-hidden="true" className="shrink-0 -rotate-90 text-ink-faint" />
+                          </button>
+                        )}
+                      </div>
+                    </section>
                   )}
-                </div>
-              )}
             </section>
-            )}
-          </>)}
-
           </div>
         </div>
 
         {selectedFact && <div className="share-backdrop-enter fixed inset-0 z-[45] bg-black/30" onClick={() => setSelectedFactId(null)} />}
         {selectedFact && (
         <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
-        <style jsx>{`
-          .drawer-panel { animation: klynt-drawer-y .28s cubic-bezier(.32,.72,0,1); }
-          @keyframes klynt-drawer-y { from { transform: translateY(48px); } to { transform: translateY(0); } }
-          @media (min-width: 1024px) {
-            .drawer-panel { animation-name: klynt-drawer-x; }
-          }
-          @keyframes klynt-drawer-x { from { transform: translateX(48px); } to { transform: translateX(0); } }
-        `}</style>
+        <div className="pointer-events-auto absolute inset-x-2 bottom-2 max-h-[85vh] lg:inset-y-2 lg:left-auto lg:right-2 lg:max-h-none lg:w-full lg:max-w-md">
+          <button data-autofocus onClick={() => setSelectedFactId(null)} aria-label={t('auth.close')}
+            className="absolute -top-11 left-1/2 z-10 flex h-9 w-9 -translate-x-1/2 animate-[drawer-in-y_.28s_cubic-bezier(.32,.72,0,1)] items-center justify-center rounded-full bg-white text-ink-secondary shadow-float transition hover:text-ink lg:-left-11 lg:top-5 lg:translate-x-0 lg:animate-[drawer-in-x_.28s_cubic-bezier(.32,.72,0,1)]">
+            <RiCloseLine size={18} />
+          </button>
         <div
           ref={drawerRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="fact-drawer-title"
           tabIndex={-1}
-          className="drawer-panel pointer-events-auto absolute inset-x-2 bottom-2 max-h-[85vh] overflow-y-auto overscroll-y-none rounded-card bg-white p-6 shadow-2xl outline-none lg:left-auto lg:top-2 lg:right-2 lg:bottom-2 lg:max-h-none lg:w-full lg:max-w-md"
+          className="drawer-panel h-full max-h-[inherit] overflow-y-auto overscroll-y-none rounded-card bg-white p-6 shadow-2xl outline-none"
         >
           <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line-strong lg:hidden" />
           {selectedFact && selectedMeta && (
-            <>
-              <div className="mb-6 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 id="fact-drawer-title" className="text-lg font-semibold text-ink">{capitalize(selectedFact.subject)}</h2>
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_COLORS[selectedStatus].pill}`}>
-                      {selectedStatus === 'approved' && <RiCheckLine size={11} className="-mt-px text-emerald-600" />}
-                      {t(`status.${selectedStatus}`)}
-                    </span>
-                    {selectedFact.current_value?.scope && (
-                      <span className="text-xs text-ink-faint">{selectedFact.current_value.scope}</span>
-                    )}
-                  </div>
-                  {(selectedHistory[0]?.previous_state || selectedHistory.length > 0) && (
-                    <p className="mt-3 flex flex-wrap items-center text-xs text-ink-faint">
-                      {selectedHistory[0]?.previous_state && (
-                        <span>
-                          {t('dashboard.previousState')}: {t(`status.${settledStatus(selectedHistory[0].previous_state?.toLowerCase())}`)}
-                        </span>
-                      )}
-                      {selectedHistory[0]?.previous_state && selectedHistory.length > 0 && (
-                        <span className="mx-1" aria-hidden="true">·</span>
-                      )}
-                      {selectedHistory.length > 0 && (
-                        <span>
-                          {selectedHistory.length} {tp(selectedHistory.length, 'plural.change')}
-                          {(() => {
-                            const people = new Set(selectedHistory.map((h: any) => h.author).filter(Boolean)).size;
-                            return people > 1 ? (
-                              <>
-                                <span className="mx-1" aria-hidden="true">·</span>
-                                {people} {tp(people, 'plural.person')}
-                              </>
-                            ) : null;
-                          })()}
-                        </span>
-                      )}
-                    </p>
+            <div key={selectedFact.id} className={
+              factNavDir === 'back' ? 'animate-[fact-in-back_.22s_ease-out]'
+                : factNavStack.length > 0 ? 'animate-[fact-in-fwd_.22s_ease-out]' : ''}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  {factNavStack.length > 0 && (
+                    <button type="button" onClick={goBackFact}
+                      className="mb-2 inline-flex items-center gap-1 text-xs text-ink-faint transition hover:text-ink-secondary">
+                      <RiArrowLeftLine size={13} aria-hidden="true" /> {t('dashboard.back')}
+                    </button>
                   )}
+                  <h2 id="fact-drawer-title" className="text-xl font-semibold leading-snug text-ink">
+                    {capitalize(selectedFact.subject)}
+                    {selectedFact.current_value?.scope && (
+                      <span className="mt-0.5 block text-base font-normal text-ink">{t('dashboard.scopePrefix')} {selectedFact.current_value.scope}</span>
+                    )}
+                  </h2>
                 </div>
-                <button data-autofocus onClick={() => setSelectedFactId(null)} aria-label={t('auth.close')}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-faint transition hover:bg-fill hover:text-ink-secondary">
-                  <RiCloseLine size={20} />
-                </button>
+                <span className={`mt-0.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13px] font-medium ${STATUS_COLORS[selectedStatus].pill}`}>
+                  {(() => { const Icon = STATUS_ICONS[selectedStatus]; return <Icon size={16} />; })()}
+                  {t(`status.${selectedStatus}`)}
+                </span>
               </div>
-              <div className="space-y-5 border-t border-line-soft pt-4">
-                {selectedFact.current_state?.toLowerCase() === 'removed' && (
-                  <div className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
-                    {t('conflict.state_change')}.
-                  </div>
-                )}
-
-                <div>
-                  <div className="relative ml-1 space-y-4 border-l border-line pl-4">
-                    {groupedWhy.map((group: any) => (
-                      <div key={group.id} className="relative">
-                        <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-line-strong" />
-                        <p className="text-xs text-ink-faint">
-                          {formatDateTime(group.occurrences[0].decided_at || group.occurrences[0].created_at)}
-                          {group.occurrences.length > 1 && ` · +${group.occurrences.length - 1}`}
-                        </p>
-                        <p className="mt-0.5 text-sm text-ink-secondary">
+              {selectedFact.current_state?.toLowerCase() === 'removed' && (
+                <div className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+                  {t('conflict.state_change')}.
+                </div>
+              )}
+              <div>
+                <div className="mt-4 pt-2 pb-5">
+                  <p className="mb-4 text-xs font-normal text-ink-faint">
+                    {selectedHistory.length + selectedConflicts.length} {tp(selectedHistory.length + selectedConflicts.length, 'plural.change')}
+                  </p>
+                  <div>
+                    {groupedWhy.map((group: any, gi: number) => {
+                      const url = group.occurrences.find((o: any) => o.source_url)?.source_url || null;
+                      const isKlynt = group.decision_source === 'klynt';
+                      const avatarSrc = isKlynt ? null : (group.avatar_url || authorAvatarSrc(group.author));
+                      const isLatest = gi === groupedWhy.length - 1 && selectedStatus !== 'disputed';
+                      return (
+                      <div key={group.id} className="relative flex items-start gap-2.5 py-3.5 first:pt-0 last:pb-0">
+                        {gi > 0 && <span aria-hidden="true" className="absolute left-[30px] right-0 top-0 border-t border-line-soft" />}
+                        {(() => {
+                          const tone = whyTone(group.new_state);
+                          const meta = sourceMeta(isKlynt ? 'klynt' : group.source, group.channel_name, url);
+                          return meta || (
+                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center ${isLatest ? tone.cls : 'text-ink-ghost'}`} aria-hidden="true">
+                              {tone.icon}
+                            </span>
+                          );
+                        })()}
+                        <div className="min-w-0 flex-1">
+                        <p className="text-sm leading-5 text-ink-secondary">
                           {group.reason ? capitalize(emojify(humanizeReason(group.reason))) : t('dashboard.noReason')}
                         </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
-                          {group.source && (() => {
-                            const url = group.occurrences[0].source_url;
-                            const icon = group.source === 'figma' ? <FigmaIcon size={14} /> : group.source === 'slack' ? <SlackIcon size={14} /> : group.source === 'linear' ? <LinearIcon size={14} /> : group.source === 'telegram' ? <TelegramIcon size={14} /> : <RiFileTextLine size={12} className="text-green-500" />;
-                            return url ? (
-                              <a
-                                href={url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={t('dashboard.viewSource')}
-                                title={t('dashboard.viewSource')}
-                                className="flex items-center transition-opacity hover:opacity-60"
-                              >
-                                {icon}
-                              </a>
-                            ) : (
-                              <span className="flex items-center">{icon}</span>
-                            );
-                          })()}
-                          {group.decision_source === 'klynt' && group.decided_by_label ? (
-                            <span>Klynt{group.decided_by_label.includes('@') ? '' : ` · ${group.decided_by_label}`}</span>
+                        <p className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs">
+                          {isKlynt && group.decided_by_label ? (
+                            <span className="self-center font-medium text-ink-secondary">
+                              {t('dashboard.byKlynt')}{group.decided_by_label.includes('@') ? '' : ` · ${group.decided_by_label}`}
+                            </span>
                           ) : group.author && !isRawExternalId(group.author) ? (
-                            <span>{group.author}</span>
+                            <span className="inline-flex items-center gap-1.5 self-center font-medium text-ink-secondary">
+                              <span className="inline-flex h-4 w-4 shrink-0 translate-y-px">
+                                {avatarSrc
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  ? <img src={avatarSrc} alt={group.author} className="h-full w-full rounded-full object-cover" />
+                                  : <Avatar name={group.author} className="text-[8px]" />}
+                              </span>
+                              {group.author}
+                            </span>
                           ) : null}
+                          <span className="ml-auto tabular-nums text-ink-faint">
+                            {formatDateTime(group.occurrences[group.occurrences.length - 1].decided_at || group.occurrences[group.occurrences.length - 1].created_at)}
+                          </span>
+                          {group.occurrences.length > 1 && (
+                            <button
+                              type="button"
+                              aria-expanded={expandedWhyGroups.has(group.id)}
+                              onClick={() => setExpandedWhyGroups(prev => {
+                                const next = new Set(prev);
+                                if (next.has(group.id)) next.delete(group.id); else next.add(group.id);
+                                return next;
+                              })}
+                              className="-ml-2 inline-flex items-center gap-1 self-center rounded-md bg-fill-soft px-1.5 py-0.5 text-xs text-ink-faint transition-colors hover:bg-black/[0.06] hover:text-ink-secondary"
+                            >
+                              <RiRepeatLine size={11} aria-hidden="true" />{group.occurrences.length}
+                            </button>
+                          )}
+                        </p>
+                        {expandedWhyGroups.has(group.id) && (
+                          <ol className="mt-2.5 space-y-0.5 text-xs text-ink-ghost">
+                            {group.occurrences.map((occ: any) => (
+                              <li key={occ.id} className="tabular-nums">
+                                {formatDateTime(occ.decided_at || occ.created_at)}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </div>
-
-                {state.conflicts.filter((c: any) => c.status === 'unresolved' &&
-                  (c.previous_fact_id === selectedFact.id || normSubject(c.subject) === normSubject(selectedFact.subject))).map((c: any) => {
-                  const actions = conflictActions(c.currentState, c.proposedEvent?.action, c.conflict_type);
-                  const source = c.proposedEvent?.raw?.source;
-                  const author = c.proposedEvent?.raw?.metadata?.author?.name || c.proposedEvent?.raw?.author_id;
-                  const drawerBase = displayStatus(selectedFact, false, prevSettledFor(selectedFact));
-                  const proposalText = c.proposedEvent?.action
-                    ? (PROPOSED_LABELS[c.proposedEvent.action] || capitalize(c.proposedEvent.action))
-                    : t('event.changed');
-                  return (
-                    <div key={c.id} className="rounded-panel border border-line bg-fill-soft p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-medium text-ink-muted">{t('dashboard.openQuestion')}</p>
-                        {c.resolution !== 'needs_clarification' && (
-                          <CardMenu>
-                            <button onClick={() => resolveConflict(c.id, 'clarify')}
-                              disabled={resolving === c.id}
-                              className="flex min-h-9 w-full items-center rounded-lg px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-fill disabled:opacity-50">
-                              {t('dashboard.notSure')}
-                            </button>
-                            <p className="px-3 pb-1.5 pt-1 text-xs leading-relaxed text-ink-faint">
-                              {t('decisionAction.clarificationHelp')}
-                            </p>
-                          </CardMenu>
-                        )}
-                      </div>
-                      {/* Same "settled → proposed" line as on the grid card — the quote below
-                          grounds it, the buttons resolve it. */}
-                      <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-[1.55] text-ink-muted">
-                        {['approved', 'inProgress', 'outOfScope'].includes(drawerBase) && (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                            {t(`status.${drawerBase}`)}{selectedFact.current_value?.scope ? ` · ${selectedFact.current_value.scope}` : ''}
-                            <RiArrowRightLine size={12} aria-hidden="true" className="shrink-0" />
-                            <span className="sr-only"> → </span>
-                          </span>
-                        )}
-                        <span className="text-ink">{proposalText}</span>
-                      </p>
-                      <blockquote className="mt-2 text-sm leading-relaxed text-ink-secondary">{c.proposedEvent?.raw?.content || c.description}</blockquote>
-                      {(source || author) && (
-                        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                          {source && (
-                            <span className="flex items-center">
-                              {source === 'figma' ? <FigmaIcon size={14} /> : source === 'slack' ? <SlackIcon size={14} /> : source === 'linear' ? <LinearIcon size={14} /> : source === 'telegram' ? <TelegramIcon size={14} /> : <RiFileTextLine size={12} className="text-green-500" />}
+                      );
+                    })}
+                    {selectedConflicts.map((c: any) => {
+                      const actions = conflictActions(c.currentState, c.proposedEvent?.action, c.conflict_type);
+                      const source = c.proposedEvent?.raw?.source;
+                      const author = c.proposedEvent?.raw?.metadata?.author?.name || c.proposedEvent?.raw?.author_id;
+                      const drawerBase = displayStatus(selectedFact, false, prevSettledFor(selectedFact));
+                      const proposalText = c.proposedEvent?.action
+                        ? (PROPOSED_LABELS[c.proposedEvent.action] || capitalize(c.proposedEvent.action))
+                        : t('event.changed');
+                      const tone = whyTone('disputed');
+                      return (
+                        <div key={c.id} className="relative flex items-start gap-2.5 py-3.5 last:pb-0">
+                          {groupedWhy.length > 0 && <span aria-hidden="true" className="absolute left-[30px] right-0 top-0 border-t border-line-soft" />}
+                          {sourceMeta(source, c.proposedEvent?.channel_name, c.proposedEvent?.source_url) || (
+                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center ${tone.cls}`} aria-hidden="true">
+                              {tone.icon}
                             </span>
                           )}
-                          {author && !isRawExternalId(author) && author}
-                        </p>
-                      )}
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-5 text-ink-secondary">
+                                {['approved', 'inProgress', 'outOfScope'].includes(drawerBase) && (
+                                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-ink-faint">
+                                    {t(`status.${drawerBase}`)}{selectedFact.current_value?.scope ? ` ${t('dashboard.scopePrefix')} ${selectedFact.current_value.scope}` : ''}
+                                    <RiArrowRightLine size={12} aria-hidden="true" className="shrink-0" />
+                                    <span className="sr-only"> → </span>
+                                  </span>
+                                )}
+                                <span className="text-ink">{proposalText}</span>
+                              </p>
+                              {c.resolution !== 'needs_clarification' && (
+                                <CardMenu className="-mr-2">
+                                  <button onClick={() => resolveConflict(c.id, 'clarify')}
+                                    disabled={resolving === c.id}
+                                    className="flex min-h-9 w-full items-center rounded-xl px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-fill disabled:opacity-50">
+                                    {t('dashboard.notSure')}
+                                  </button>
+                                  <p className="px-3 pb-1.5 pt-1 text-xs leading-relaxed text-ink-faint">
+                                    {t('decisionAction.clarificationHelp')}
+                                  </p>
+                                </CardMenu>
+                              )}
+                            </div>
+
+                            <blockquote className="mt-3 rounded-2xl rounded-tl-sm bg-fill-soft px-3.5 py-2.5 text-sm leading-relaxed text-ink">{c.proposedEvent?.raw?.content || c.description}</blockquote>
+                            {(author || c.proposedEvent?.channel_name || c.proposedEvent?.raw?.timestamp) && (
+                              <p className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs">
+                                {author && !isRawExternalId(author) && (
+                                  <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
+                                    <span className="inline-flex h-4 w-4 shrink-0 translate-y-px">
+                                      {(() => {
+                                        const pAvatar = c.proposedEvent?.author_avatar || authorAvatarSrc(author);
+                                        return pAvatar
+                                          // eslint-disable-next-line @next/next/no-img-element
+                                          ? <img src={pAvatar} alt={author} className="h-full w-full rounded-full object-cover" />
+                                          : <Avatar name={author} className="text-[8px]" />;
+                                      })()}
+                                    </span>
+                                    {author}
+                                  </span>
+                                )}
+
+
+                                {c.proposedEvent?.raw?.timestamp && (
+                                  <span className="ml-auto tabular-nums text-ink-faint">{formatDateTime(c.proposedEvent.raw.timestamp)}</span>
+                                )}
+                              </p>
+                            )}
+
+                            <div className="mt-5 flex flex-wrap items-center gap-2">
                         {c.resolution === 'needs_clarification' ? (
                           <>
-                            <span className="inline-flex items-center gap-1 text-[13px] font-medium text-amber-700">
+                            <span className="inline-flex items-center gap-1 text-[13px] font-medium text-status-wait">
                               <RiTimeLine size={13} aria-hidden="true" />{t('decisionAction.awaitingClarification')}
                             </span>
                             <button
@@ -1763,7 +1681,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                               <button
                                 onClick={() => resolveConflict(c.id, 'accept_new', c.proposedEvent?.action)}
                                 disabled={resolving === c.id}
-                                className="inline-flex min-h-8 max-w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[13px] font-medium text-ink-secondary transition-colors enabled:hover:border-line-strong enabled:hover:text-ink disabled:opacity-50"
+                                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
                               >
                                 {resolving === c.id && resolvingDecision === 'accept_new' && (
                                   <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />
@@ -1775,7 +1693,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                               <button
                                 onClick={() => resolveConflict(c.id, 'keep_current')}
                                 disabled={resolving === c.id}
-                                className="inline-flex min-h-8 max-w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[13px] font-medium text-ink-secondary transition-colors enabled:hover:border-line-strong enabled:hover:text-ink disabled:opacity-50"
+                                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50"
                               >
                                 {resolving === c.id && resolvingDecision === 'keep_current' && (
                                   <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />
@@ -1785,28 +1703,129 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                             )}
                           </>
                         )}
-                      </div>
-                    </div>
-                  );
-                })}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 {process.env.NEXT_PUBLIC_IMPACT_ANALYSIS_ENABLED === 'true' && (
                   <DecisionsToRevisit
                     key={`${state.projectId}:${selectedFact.id}`}
                     projectId={state.projectId}
                     factId={selectedFact.id}
-                    onOpenFact={setSelectedFactId}
+                    onOpenFact={openFact}
                   />
                 )}
               </div>
-            </>
+            </div>
           )}
+        </div>
+        </div>
+        </div>
+        )}
+        </div>
+
+        {clarifyOpen && (state.pendingCandidates || []).length > 0 && (
+          <div className="share-backdrop-enter fixed inset-0 z-[45] bg-black/30" onClick={() => setClarifyOpen(false)} />
+        )}
+        {clarifyOpen && (state.pendingCandidates || []).length > 0 && (
+        <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+        <div className="pointer-events-auto absolute inset-x-2 bottom-2 max-h-[85vh] lg:inset-y-2 lg:left-auto lg:right-2 lg:max-h-none lg:w-full lg:max-w-md">
+          <button data-autofocus onClick={() => setClarifyOpen(false)} aria-label={t('auth.close')}
+            className="absolute -top-11 left-1/2 z-10 flex h-9 w-9 -translate-x-1/2 animate-[drawer-in-y_.28s_cubic-bezier(.32,.72,0,1)] items-center justify-center rounded-full bg-white text-ink-secondary shadow-float transition hover:text-ink lg:-left-11 lg:top-5 lg:translate-x-0 lg:animate-[drawer-in-x_.28s_cubic-bezier(.32,.72,0,1)]">
+            <RiCloseLine size={18} />
+          </button>
+        <div
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="clarify-drawer-title"
+          tabIndex={-1}
+          className="drawer-panel h-full max-h-[inherit] overflow-y-auto overscroll-y-none rounded-card bg-white p-6 shadow-2xl outline-none"
+        >
+          <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line-strong lg:hidden" />
+          <div className="min-w-0">
+            <h2 id="clarify-drawer-title" className="text-xl font-semibold leading-snug text-ink">{t('dashboard.clarifyEyebrow')}</h2>
+            <p className="mt-1.5 text-sm leading-snug text-ink-muted">{t('dashboard.clarifyHint')}</p>
+          </div>
+          <div className="mt-4 pt-2">
+            {(state.pendingCandidates || []).map((cand: any, ci: number) => (
+              <div key={cand.id} className="relative flex items-start gap-2.5 py-3.5 first:pt-0 last:pb-0">
+                {ci > 0 && <span aria-hidden="true" className="absolute left-[30px] right-0 top-0 border-t border-line-soft" />}
+                {sourceMeta(cand.source, cand.channel_name, cand.source_url || null)}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm leading-5 text-ink">
+                      «{capitalize(cand.subject || '')}» — {t('dashboard.clarifyIsDecision')}
+                    </h3>
+                    <span className="flex shrink-0 items-center gap-2.5">
+                      {cand.timestamp && (
+                        <span className="text-xs tabular-nums text-ink-faint">{formatRelative(cand.timestamp)}</span>
+                      )}
+                      <CardMenu className="-mr-2">
+                        <button
+                          type="button"
+                          onClick={() => settleCandidate(cand.id, 'dismiss')}
+                          disabled={resolving === cand.id}
+                          className="flex min-h-9 w-full items-center rounded-xl px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-fill disabled:opacity-50">
+                          {t('dashboard.dismiss')}
+                        </button>
+                      </CardMenu>
+                    </span>
+                  </div>
+                  {cand.content && (
+                    <blockquote className="mt-3 rounded-2xl rounded-tl-sm bg-fill-soft px-3.5 py-2.5 text-sm leading-relaxed text-ink">
+                      {cand.content}
+                    </blockquote>
+                  )}
+                  {cand.author && !isRawExternalId(cand.author) && cand.author !== 'Klynt' && (
+                    <p className="mt-2.5 flex items-center text-xs">
+                      <span className="inline-flex items-center gap-1.5 self-center text-ink-faint">
+                        <span className="inline-flex h-4 w-4 shrink-0 translate-y-px">
+                          {(() => {
+                            const cAvatar = cand.author_avatar || authorAvatarSrc(cand.author);
+                            return cAvatar
+                              // eslint-disable-next-line @next/next/no-img-element
+                              ? <img src={cAvatar} alt={cand.author} className="h-full w-full rounded-full object-cover" />
+                              : <Avatar name={cand.author} className="text-[8px]" />;
+                          })()}
+                        </span>
+                        {cand.author}
+                      </span>
+                    </p>
+                  )}
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => settleCandidate(cand.id, 'confirm')}
+                      disabled={resolving === cand.id}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                    >
+                      {resolving === cand.id && <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />}
+                      {t('dashboard.yesAgreed')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => settleCandidate(cand.id, 'reject')}
+                      disabled={resolving === cand.id}
+                      className="inline-flex min-h-10 items-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50"
+                    >
+                      {t('dashboard.justProposal')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
         </div>
         </div>
         )}
 
       </main>
-      <AppFooter />
       <NewProjectModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
   );

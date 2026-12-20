@@ -297,7 +297,7 @@ export default function ErrorStudy() {
   return (
     <main className="min-h-screen bg-[#f6f5f4] px-8 py-12">
       <div className="mx-auto max-w-5xl">
-        <p className="text-xs font-medium uppercase tracking-[.14em] text-ink-faint">Klynt · error study</p>
+        <p className="text-xs font-medium text-ink-faint">Klynt · error study</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink">Метки для экранов ошибок — варианты</h1>
         <p className="mt-1 text-sm text-ink-muted">404 — метафоры «не найдено/потеряно»; крах — «рассыпалось/сломано». A — текущее в проде.</p>
 

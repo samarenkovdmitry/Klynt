@@ -25,8 +25,8 @@ export function LegalDocumentPage({
   children,
 }: LegalDocumentPageProps) {
   return (
-    <>
-      <header className="sticky top-0 z-20 border-b border-ink/5 bg-white/85 backdrop-blur-md">
+    <div className="tasa-root" style={{ fontFamily: "'TASA Explorer', var(--font-switzer), system-ui, sans-serif", letterSpacing: '-0.01em' }}>
+      <header className="sticky top-0 z-20 border-b border-line-soft bg-white/85 backdrop-blur-md">
         <div className={`${CHROME_CONTAINER_CLASS} flex items-center justify-between px-6 py-4`}>
           <Link href="/" aria-label="Klynt home">
             <img src={logoSrc()} alt="Klynt" className="h-6 w-auto" />
@@ -34,13 +34,13 @@ export function LegalDocumentPage({
           <nav className="flex items-center gap-3">
             <Link
               href="/login"
-              className="rounded-lg px-4 py-2 text-sm font-medium text-ink-secondary transition hover:bg-black/5 hover:text-ink"
+              className="inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-medium text-ink-secondary transition hover:bg-black/5 hover:text-ink"
             >
               {t('landing.login')}
             </Link>
             <Link
               href="/register"
-              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] shadow-sm transition hover:bg-[var(--accent-hover)] hover:shadow"
+              className="inline-flex min-h-10 items-center rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] shadow-sm transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] hover:shadow"
             >
               {t('landing.signup')}
             </Link>
@@ -57,7 +57,7 @@ export function LegalDocumentPage({
             </aside>
 
             <article className="min-w-0">
-              <header className="border-b border-ink/10 pb-6">
+              <header className="border-b border-line-soft pb-6">
                 <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] text-ink md:text-[40px] md:leading-[1.05]">
                   {title}
                 </h1>
@@ -82,8 +82,8 @@ export function LegalDocumentPage({
           </div>
         </div>
       </main>
-      <footer className="border-t border-ink/5 bg-white py-5">
-        <div className={`${CHROME_CONTAINER_CLASS} flex flex-col items-end justify-between gap-3 px-6 text-xs text-ink-faint md:flex-row md:items-center`}>
+      <footer className="border-t border-line-soft bg-white py-5">
+        <div className={`${CHROME_CONTAINER_CLASS} flex flex-col items-center justify-center gap-3 px-6 text-xs text-ink-faint md:flex-row md:gap-6`}>
           <p>© Klynt</p>
           <div className="flex items-center gap-5">
             <a href="mailto:hello@klynt.one" className="transition-colors hover:text-ink">hello@klynt.one</a>
@@ -93,7 +93,7 @@ export function LegalDocumentPage({
           </div>
         </div>
       </footer>
-    </>
+    </div>
   );
 }
 

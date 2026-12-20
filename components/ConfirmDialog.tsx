@@ -48,7 +48,7 @@ export default function ConfirmDialog({
           <button
             onClick={onCancel}
             disabled={busy}
-            className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-secondary transition hover:border-line-strong hover:text-ink disabled:opacity-50"
+            className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50"
           >
             {t('settings.cancel')}
           </button>
@@ -56,7 +56,7 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             disabled={busy}
             autoFocus
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-50"
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition duration-200 active:scale-[0.98] hover:bg-red-700 disabled:opacity-50"
           >
             {busy ? (busyLabel || confirmLabel) : confirmLabel}
           </button>

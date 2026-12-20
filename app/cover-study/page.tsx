@@ -60,7 +60,7 @@ export default function CoverStudy() {
         </p>
         <nav className="mt-4 flex flex-wrap gap-2 text-[13px]">
           {['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => (
-            <a key={id} href={`#${id}`} className="rounded-full border border-line px-3 py-1 uppercase text-ink-faint transition hover:text-ink">{id}</a>
+            <a key={id} href={`#${id}`} className="rounded-full border border-line px-3 py-1 text-ink-faint transition hover:text-ink">{id}</a>
           ))}
         </nav>
 

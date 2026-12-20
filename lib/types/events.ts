@@ -107,7 +107,7 @@ export type CandidateEventType =
 
 export type Importance = 'low' | 'medium' | 'high';
 
-export type CandidateStatus = 'pending' | 'confirmed' | 'rejected' | 'superseded';
+export type CandidateStatus = 'pending' | 'confirmed' | 'rejected' | 'dismissed' | 'superseded';
 
 export interface CandidateEvent {
   id: string;

@@ -227,7 +227,7 @@ export async function updateCandidateEventStatus(
   }
   // Attribution is useful for both answers: who confirmed the reading and
   // who rejected it as a misinterpretation.
-  if ((status === 'confirmed' || status === 'rejected') && confirmedBy) {
+  if ((status === 'confirmed' || status === 'rejected' || status === 'dismissed') && confirmedBy) {
     updateData.confirmed_by_user_id = asUserId(confirmedBy.id);
     updateData.confirmed_by_label = confirmedBy.label;
   }

@@ -3,13 +3,21 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { RiArrowRightUpLine, RiCloseLine } from '@remixicon/react'
+import { FigmaIcon, LinearIcon, SlackIcon, TelegramIcon } from '@/components/icons/BrandIcons'
 import { t } from '@/lib/i18n'
+import type { ReactNode } from 'react'
 
-function Items({ k }: { k: string }) {
+const READ_ICONS = [<SlackIcon size={15} />, <TelegramIcon size={15} />, <FigmaIcon size={15} />, <LinearIcon size={15} />]
+
+
+function Items({ k, icons }: { k: string; icons?: ReactNode[] }) {
   return (
-    <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-ink-secondary">
+    <ul className={`space-y-2 text-sm leading-snug text-ink-secondary ${icons ? '' : 'list-disc pl-4'}`}>
       {t(k).split('\n').map((item, i) => (
-        <li key={i}>{item}</li>
+        <li key={i} className={icons ? 'flex items-start gap-2.5' : undefined}>
+          {icons && <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center text-ink-faint">{icons[i]}</span>}
+          <span>{item}</span>
+        </li>
       ))}
     </ul>
   )
@@ -71,32 +79,32 @@ export default function AccessModal({ onClose }: { onClose: () => void }) {
           role="dialog"
           aria-modal="true"
           aria-label={t('landing.learnMore')}
-          className="pointer-events-auto relative my-auto w-full max-w-md rounded-card bg-white p-7 shadow-2xl"
+          className="pointer-events-auto relative my-auto w-full max-w-2xl overflow-hidden rounded-[28px] bg-white shadow-float"
         >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink">{t('landing.learnMore')}</h2>
+        <div className="flex items-center justify-between px-7 pt-6">
+          <h2 className="text-xl font-semibold text-ink">{t('landing.learnMore')}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('auth.close')}
-            className="-mr-1.5 flex h-8 w-8 items-center justify-center rounded-full text-ink-faint transition hover:bg-fill hover:text-ink-secondary"
+            className="icon-btn -mr-2 -mt-1.5"
           >
             <RiCloseLine size={20} />
           </button>
         </div>
 
-        <div className="space-y-5">
+        <div className="grid gap-x-8 gap-y-6 px-7 py-6 sm:grid-cols-2">
           <div>
-            <p className="mb-2 text-sm font-medium text-ink">{t('security.s1.title')}</p>
-            <Items k="security.s1.items" />
+            <p className="mb-2.5 text-[13px] font-medium text-ink">{t('security.s1.title')}</p>
+            <Items k="security.s1.items" icons={READ_ICONS} />
           </div>
           <div>
-            <p className="mb-2 text-sm font-medium text-ink">{t('security.s2.title')}</p>
+            <p className="mb-2.5 text-[13px] font-medium text-ink">{t('security.s2.title')}</p>
             <Items k="security.s2.items" />
           </div>
         </div>
 
-        <div className="mt-6 border-t border-line pt-4">
+        <div className="px-7 pb-6">
           <Link
             href="/security"
             className="inline-flex items-center gap-1 text-sm font-medium text-ink underline decoration-ink-ghost underline-offset-4 transition-colors hover:decoration-ink"

@@ -79,9 +79,9 @@ export default function AuthModal({ mode, onClose, onModeChange }: AuthModalProp
           aria-modal="true"
           aria-label={mode === 'login' ? t('landing.login') : t('landing.signup')}
           tabIndex={-1}
-          className="pointer-events-auto relative my-auto w-full max-w-sm rounded-card bg-white p-7 shadow-2xl outline-none"
+          className="pointer-events-auto relative my-auto w-full max-w-[420px] overflow-hidden rounded-[28px] bg-white shadow-float outline-none"
         >
-        <div className="mb-5 flex items-center justify-between">
+        <div className="flex items-start justify-between gap-3 px-7 pt-6">
           {!sent ? (
             <div role="group" className="flex items-baseline gap-6">
               {(['login', 'register'] as const).map((m) => (
@@ -90,7 +90,7 @@ export default function AuthModal({ mode, onClose, onModeChange }: AuthModalProp
                   type="button"
                   aria-pressed={mode === m}
                   onClick={() => onModeChange(m)}
-                  className={`text-base font-semibold transition-colors ${
+                  className={`text-xl font-semibold transition-colors ${
                     mode === m ? 'text-ink' : 'text-ink-faint hover:text-ink-secondary'
                   }`}
                 >
@@ -103,13 +103,13 @@ export default function AuthModal({ mode, onClose, onModeChange }: AuthModalProp
             type="button"
             onClick={onClose}
             aria-label={t('auth.close')}
-            className="-mr-1.5 flex h-8 w-8 items-center justify-center rounded-full text-ink-faint transition hover:bg-fill hover:text-ink-secondary"
+            className="icon-btn -mr-2 -mt-1.5"
           >
             <RiCloseLine size={20} />
           </button>
         </div>
 
-        <AuthForm mode={mode} onSuccess={onClose} onSwitchMode={onModeChange} onSentChange={setSent} hideSwitch />
+        <AuthForm mode={mode} onSuccess={onClose} onSwitchMode={onModeChange} onSentChange={setSent} hideSwitch flush />
         </div>
       </div>
     </div>

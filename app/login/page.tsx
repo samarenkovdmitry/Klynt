@@ -11,15 +11,13 @@ export default function LoginPage() {
     <AuthSplitLayout
       intro={
         !sent && (
-          <div className="mb-8">
-            <p className="text-xs text-ink-faint">{t('auth.loginEyebrow')}</p>
-            <h1 className="mt-2 text-[26px] font-semibold tracking-[-0.02em] text-ink">{t('auth.loginTitle')}</h1>
-            <p className="mt-2 text-sm text-ink-muted">{t('auth.loginTagline')}</p>
+          <div>
+            <h1 className="text-xl font-semibold text-ink">{t('auth.loginTitle')}</h1>
           </div>
         )
       }
     >
-      <AuthForm mode="login" onSentChange={setSent} />
+      <AuthForm mode="login" flush onSentChange={setSent} />
     </AuthSplitLayout>
   )
 }

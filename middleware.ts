@@ -19,11 +19,13 @@ const PUBLIC_PATHS = new Set([
   '/email-study',
   '/design-system',
   '/cover-study',
+  '/crystal-study',
   '/clear-study',
   '/error-study',
   '/x-study',
   '/lab',
   '/audit-preview',
+  '/landing-v3',
   '/robots.txt',
   '/favicon.ico',
   '/klynt-logo-dark.svg',
@@ -43,11 +45,13 @@ const STUDY_PATHS = new Set([
   '/email-study',
   '/design-system',
   '/cover-study',
+  '/crystal-study',
   '/clear-study',
   '/error-study',
   '/x-study',
   '/lab',
   '/audit-preview',
+  '/landing-v3',
   '/fonts',
 ])
 
@@ -77,6 +81,13 @@ export async function middleware(request: NextRequest) {
   // Internal session headers are only ever set by updateSession —
   // always strip client-supplied values first, even on public routes.
   const requestHeaders = sanitizeInternalHeaders(request)
+
+  // Isolated UX prototype: never expose it on a production deployment.
+  if (request.nextUrl.pathname === '/focus-study' || request.nextUrl.pathname.startsWith('/focus-study/')) {
+    return process.env.NODE_ENV === 'development'
+      ? NextResponse.next({ request: { headers: requestHeaders } })
+      : new NextResponse('Not found', { status: 404 })
+  }
 
   if (
     STUDY_PATHS.has(request.nextUrl.pathname) &&
