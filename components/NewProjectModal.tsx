@@ -106,7 +106,7 @@ export default function NewProjectModal({ open, onClose }: { open: boolean; onCl
             <button
               type="submit"
               disabled={creating}
-              className="flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {creating && <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />}
               {creating ? t('newProject.creating') : t('newProject.create')}

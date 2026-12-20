@@ -211,7 +211,7 @@ export default function DesignSystem() {
               <button className="text-xs text-ink-faint transition-colors hover:text-ink">Mark as read</button>
             </Spec>
             <Spec label="Input — capture form (/v2 hero)">
-              <div className="flex h-11 w-full items-center rounded-xl border border-line bg-white pl-4 pr-1.5 text-sm">
+              <div className="flex h-11 w-full items-center rounded-full border border-line bg-white pl-4 pr-1.5 text-sm">
                 <span className="text-ink-ghost">Enter your email</span>
               </div>
             </Spec>

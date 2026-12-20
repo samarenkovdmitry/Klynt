@@ -34,13 +34,13 @@ export function LegalDocumentPage({
           <nav className="flex items-center gap-3">
             <Link
               href="/login"
-              className="inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-medium text-ink-secondary transition hover:bg-black/5 hover:text-ink"
+              className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium text-ink-secondary transition hover:bg-black/5 hover:text-ink"
             >
               {t('landing.login')}
             </Link>
             <Link
               href="/register"
-              className="inline-flex min-h-10 items-center rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] shadow-sm transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] hover:shadow"
+              className="inline-flex min-h-10 items-center rounded-full bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] shadow-sm transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] hover:shadow"
             >
               {t('landing.signup')}
             </Link>

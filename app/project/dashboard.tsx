@@ -249,7 +249,7 @@ function CardMenu({ children, className = '' }: { children: ReactNode; className
   return (
     <details ref={ref} className={`group relative -my-1 ml-auto ${className}`}>
       <summary aria-label={t('dashboard.moreActions')}
-        className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md text-ink-ghost transition duration-150 active:scale-[0.95] hover:text-ink-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-strong [&::-webkit-details-marker]:hidden">
+        className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-ink-ghost transition duration-150 active:scale-[0.95] hover:text-ink-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-strong [&::-webkit-details-marker]:hidden">
         <RiMoreLine size={17} aria-hidden="true" />
       </summary>
       <div
@@ -271,10 +271,10 @@ export function ProjectSkeleton() {
   const questionWidths = ['w-4/5', 'w-3/5', 'w-2/3'];
   const factWidths = ['w-1/3', 'w-2/5', 'w-1/4', 'w-1/3', 'w-1/5'];
   return (
-    <div className="flex min-w-0 flex-col gap-y-14" aria-busy="true">
+    <div className="flex min-w-0 flex-col gap-y-8 sm:gap-y-14" aria-busy="true">
       <section aria-hidden="true">
         <div className={`mb-6 h-4 w-44 ${bar}`} />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory px-3 pt-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:min-w-[76%] [&>*]:snap-start sm:mx-0 sm:px-0 sm:pb-0 sm:pt-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:[&>*]:min-w-0 lg:grid-cols-3">
           {questionWidths.map((w, i) => (
             <div key={i} className="flex min-h-[108px] flex-col rounded-card border border-line-soft bg-white p-4 sm:p-5">
               <div className={`h-4 ${w} ${bar}`} />
@@ -729,7 +729,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
             <div className="mt-7 flex flex-col items-center gap-3">
               <button
                 onClick={() => setCreateOpen(true)}
-                className="rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
+                className="rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
               >
                 {t('sidebar.newProject')}
               </button>
@@ -780,7 +780,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                       href={source === 'telegram'
                         ? `/integrations?projectId=${selectedProjectId}`
                         : `/api/integrations/${source}/connect?project_id=${selectedProjectId}`}
-                      className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
+                      className="shrink-0 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
                     >
                       {t('integrations.connect')}
                     </a>
@@ -1181,7 +1181,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
               <button
                 type="button"
                 onClick={() => setFeedExpanded(v => !v)}
-                className="mx-auto mb-3 mt-1 hidden items-center gap-1 rounded-lg px-5 py-2.5 text-sm text-ink-ghost transition duration-200 active:scale-[0.98] hover:bg-black/[0.06] hover:text-ink-faint max-sm:flex"
+                className="mx-auto mb-3 mt-1 hidden items-center gap-1 rounded-full px-5 py-2.5 text-sm text-ink-ghost transition duration-200 active:scale-[0.98] hover:bg-black/[0.06] hover:text-ink-faint max-sm:flex"
               >
                 {feedExpanded ? <RiArrowUpSLine size={14} /> : <RiArrowDownSLine size={14} />}
                 {feedExpanded ? 'Show less' : 'All activity'}
@@ -1189,7 +1189,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
           </section>
         )}
         <div className="mx-auto w-full max-w-[980px] px-3 pb-8 pt-5 sm:px-8 sm:pb-10 sm:pt-6">
-        <div className={`flex flex-col gap-y-14 transition-opacity ${loading ? 'opacity-50' : ''}`}>
+        <div className={`flex flex-col gap-y-8 transition-opacity sm:gap-y-14 ${loading ? 'opacity-50' : ''}`}>
           {/* Single column: header → attention → decisions → activity. */}
           <div className="flex min-w-0 flex-col">
           <header>
@@ -1250,7 +1250,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                 </div>
                 )
               ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory px-3 pt-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:min-w-[76%] [&>*]:snap-start sm:mx-0 sm:px-0 sm:pb-0 sm:pt-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:[&>*]:min-w-0 lg:grid-cols-3">
                   {state.conflicts.filter((c: any) => c.status !== 'resolved').map((conflict: any) => {
                     const relatedFact = state.currentState.find((f: any) =>
                       f.id === conflict.previous_fact_id || normSubject(f.subject) === normSubject(conflict.subject));
@@ -1353,7 +1353,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                     <button
                       type="button"
                       onClick={() => setClarifyOpen(true)}
-                      className="mt-14 flex w-full items-center gap-1.5 py-2 text-left text-sm text-ink-faint transition-colors hover:text-ink"
+                      className="mt-8 flex w-full items-center gap-1.5 py-2 text-left text-sm text-ink-faint sm:mt-14 transition-colors hover:text-ink"
                     >
                       {t('dashboard.clarifyEyebrow')}
                       <span className="text-ink-ghost">{(state.pendingCandidates || []).length}</span>
@@ -1361,7 +1361,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                     </button>
                   )}
                   {state.currentState.length > 0 && (
-                    <section ref={registryRef} aria-label={t('dashboard.allDecisions')} className="mt-14">
+                    <section ref={registryRef} aria-label={t('dashboard.allDecisions')} className="mt-8 sm:mt-14">
                       <div className="flex items-baseline gap-4 py-2">
                         <span className="text-sm text-ink-faint">
                           {t('dashboard.registryCounts', {
@@ -1571,7 +1571,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                                 if (next.has(group.id)) next.delete(group.id); else next.add(group.id);
                                 return next;
                               })}
-                              className="-ml-2 inline-flex items-center gap-1 self-center rounded-md bg-fill-soft px-1.5 py-0.5 text-xs text-ink-faint transition-colors hover:bg-black/[0.06] hover:text-ink-secondary"
+                              className="-ml-2 inline-flex items-center gap-1 self-center rounded-full bg-fill-soft px-1.5 py-0.5 text-xs text-ink-faint transition-colors hover:bg-black/[0.06] hover:text-ink-secondary"
                             >
                               <RiRepeatLine size={11} aria-hidden="true" />{group.occurrences.length}
                             </button>
@@ -1623,7 +1623,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                                 <CardMenu className="-mr-2">
                                   <button onClick={() => resolveConflict(c.id, 'clarify')}
                                     disabled={resolving === c.id}
-                                    className="flex min-h-9 w-full items-center rounded-xl px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-fill disabled:opacity-50">
+                                    className="flex min-h-9 w-full items-center rounded-full px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-fill disabled:opacity-50">
                                     {t('dashboard.notSure')}
                                   </button>
                                   <p className="px-3 pb-1.5 pt-1 text-xs leading-relaxed text-ink-faint">
@@ -1681,7 +1681,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                               <button
                                 onClick={() => resolveConflict(c.id, 'accept_new', c.proposedEvent?.action)}
                                 disabled={resolving === c.id}
-                                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
                               >
                                 {resolving === c.id && resolvingDecision === 'accept_new' && (
                                   <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />
@@ -1693,7 +1693,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                               <button
                                 onClick={() => resolveConflict(c.id, 'keep_current')}
                                 disabled={resolving === c.id}
-                                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50"
+                                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50"
                               >
                                 {resolving === c.id && resolvingDecision === 'keep_current' && (
                                   <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />
@@ -1770,7 +1770,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                           type="button"
                           onClick={() => settleCandidate(cand.id, 'dismiss')}
                           disabled={resolving === cand.id}
-                          className="flex min-h-9 w-full items-center rounded-xl px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-fill disabled:opacity-50">
+                          className="flex min-h-9 w-full items-center rounded-full px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-fill disabled:opacity-50">
                           {t('dashboard.dismiss')}
                         </button>
                       </CardMenu>
@@ -1802,7 +1802,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                       type="button"
                       onClick={() => settleCandidate(cand.id, 'confirm')}
                       disabled={resolving === cand.id}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
                     >
                       {resolving === cand.id && <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />}
                       {t('dashboard.yesAgreed')}
@@ -1811,7 +1811,7 @@ export function ProjectDashboard({ slug }: { slug?: string }) {
                       type="button"
                       onClick={() => settleCandidate(cand.id, 'reject')}
                       disabled={resolving === cand.id}
-                      className="inline-flex min-h-10 items-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50"
                     >
                       {t('dashboard.justProposal')}
                     </button>

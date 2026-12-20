@@ -57,7 +57,7 @@ function AdminMock() {
           </span>
           <span className="flex items-center gap-3.5 justify-self-end">
             <span className="text-xs text-ink-faint max-sm:hidden">Synced 2 d ago</span>
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-xl" aria-hidden="true">
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-full" aria-hidden="true">
               <RiSettingsLine size={20} className="text-ink" />
               <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-status-wait-dot" />
             </span>
@@ -92,8 +92,8 @@ function AdminMock() {
       </div>
 
       <div className="mx-auto w-full max-w-[980px] px-3 pb-10 sm:px-8">
-      <p className="mb-6 mt-12 text-sm text-ink-faint">The team has 3 open questions.</p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <p className="mb-2 mt-12 text-sm text-ink-faint sm:mb-6">The team has 3 open questions.</p>
+      <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory px-3 pt-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:min-w-[76%] [&>*]:snap-start sm:mx-0 sm:px-0 sm:pb-0 sm:pt-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:[&>*]:min-w-0 lg:grid-cols-3">
         {MOCK_QUESTIONS.map((card, i) => (
           <div key={i} className="relative flex min-h-[120px] flex-col rounded-card border border-line-soft bg-white p-4 sm:p-5">
             <p className="absolute -top-2.5 right-4 bg-white px-1.5 text-xs font-semibold leading-4">
@@ -235,14 +235,14 @@ export default function LandingV3() {
           <Link
             href="/login"
             onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); setAuthMode('login') } }}
-            className="inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-medium text-ink-secondary transition hover:bg-black/5 hover:text-ink"
+            className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium text-ink-secondary transition hover:bg-black/5 hover:text-ink"
           >
             {t('landing.login')}
           </Link>
           <Link
             href="/register"
             onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); setAuthMode('register') } }}
-            className="inline-flex min-h-10 items-center rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] shadow-sm transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] hover:shadow"
+            className="inline-flex min-h-10 items-center rounded-full bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] shadow-sm transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] hover:shadow"
           >
             {t('landing.signup')}
           </Link>
@@ -379,10 +379,10 @@ export default function LandingV3() {
           <Link
             href="/register"
             onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); setAuthMode('register') } }}
-            className={`${styles.agreementCtaButton} mt-7 inline-flex min-h-12 items-center gap-1.5 rounded-full bg-[var(--accent)] pl-7 pr-6 text-sm font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)] active:scale-[0.98]`}
+            className={`${styles.agreementCtaButton} mt-7 inline-flex min-h-14 items-center gap-2 rounded-full bg-[var(--accent)] pl-9 pr-7 text-base font-medium text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)] active:scale-[0.98]`}
           >
             {t('landing.submit')}
-            <RiArrowRightSLine size={16} aria-hidden="true" />
+            <RiArrowRightSLine size={19} aria-hidden="true" />
           </Link>
         </section>
 

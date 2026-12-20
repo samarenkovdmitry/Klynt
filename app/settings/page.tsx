@@ -371,7 +371,7 @@ export default function SettingsPage() {
                     <button
                       type="submit"
                       disabled={savingProject || !projectDirty}
-                      className={`self-end inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed sm:self-auto ${
+                      className={`self-end inline-flex min-h-10 items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed sm:self-auto ${
                         projectDirty
                           ? 'bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
                           : 'bg-fill text-ink-faint'
@@ -459,7 +459,7 @@ export default function SettingsPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {saving ? t('settings.sending') : t('settings.invite')}
                   </button>
@@ -528,7 +528,7 @@ export default function SettingsPage() {
                   </div>
                   <button
                     type="submit"
-                    className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {t('settings.add')}
                   </button>
@@ -552,7 +552,7 @@ export default function SettingsPage() {
                   <code className="flex-1 select-all break-all rounded bg-white px-3 py-2 font-mono text-xs text-ink">{newKey}</code>
                   <button
                     onClick={handleCopyKey}
-                    className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
+                    className="shrink-0 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
                   >
                     {copiedKey ? t('settings.copied') : t('settings.copy')}
                   </button>
@@ -595,7 +595,7 @@ export default function SettingsPage() {
               <button
                 type="submit"
                 disabled={creatingKey}
-                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {creatingKey ? t('settings.creating') : t('settings.createKey')}
               </button>
@@ -639,7 +639,7 @@ export default function SettingsPage() {
               <button
                 type="submit"
                 disabled={passwordSaving || !newPassword}
-                className={`inline-flex min-h-10 items-center justify-center rounded-xl px-4 text-sm font-medium transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed ${
+                className={`inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-medium transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed ${
                   newPassword
                     ? 'bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
                     : 'bg-fill text-ink-faint'

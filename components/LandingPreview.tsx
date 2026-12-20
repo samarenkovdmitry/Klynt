@@ -113,7 +113,7 @@ export default function LandingPreview({ className = '' }: { className?: string 
       <div className="flex h-[680px] flex-col bg-app-bg">
         <header className="flex h-12 w-full flex-shrink-0 items-center gap-5 border-b border-line bg-white px-6">
           <img src={logoMarkSrc()} alt="Klynt" className="h-5 w-5" />
-          <span className="-ml-2 flex min-h-9 items-center gap-1.5 rounded-lg pl-3 pr-2 text-sm font-medium text-ink">
+          <span className="-ml-2 flex min-h-9 items-center gap-1.5 rounded-full pl-3 pr-2 text-sm font-medium text-ink">
             {t('preview.p4')}
             <RiArrowDownSLine size={15} className="shrink-0 text-ink-faint" />
           </span>
@@ -243,8 +243,8 @@ export default function LandingPreview({ className = '' }: { className?: string 
                       {t('preview.ago13d')}
                     </p>
                     <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex min-h-8 items-center rounded-lg border border-line px-2.5 py-1 text-[13px] font-medium text-ink-secondary">{t('decisionAction.excludeScope')}</span>
-                      <span className="inline-flex min-h-8 items-center rounded-lg border border-line px-2.5 py-1 text-[13px] font-medium text-ink-secondary">{t('decisionAction.keepCurrent')}</span>
+                      <span className="inline-flex min-h-8 items-center rounded-full border border-line px-2.5 py-1 text-[13px] font-medium text-ink-secondary">{t('decisionAction.excludeScope')}</span>
+                      <span className="inline-flex min-h-8 items-center rounded-full border border-line px-2.5 py-1 text-[13px] font-medium text-ink-secondary">{t('decisionAction.keepCurrent')}</span>
                     </div>
                   </div>
 
@@ -263,8 +263,8 @@ export default function LandingPreview({ className = '' }: { className?: string 
                       {t('preview.ago6d')}
                     </p>
                     <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex min-h-8 items-center rounded-lg border border-line px-2.5 py-1 text-[13px] font-medium text-ink-secondary">{t('decisionAction.includeScope')}</span>
-                      <span className="inline-flex min-h-8 items-center rounded-lg border border-line px-2.5 py-1 text-[13px] font-medium text-ink-secondary">{t('decisionAction.keepCurrent')}</span>
+                      <span className="inline-flex min-h-8 items-center rounded-full border border-line px-2.5 py-1 text-[13px] font-medium text-ink-secondary">{t('decisionAction.includeScope')}</span>
+                      <span className="inline-flex min-h-8 items-center rounded-full border border-line px-2.5 py-1 text-[13px] font-medium text-ink-secondary">{t('decisionAction.keepCurrent')}</span>
                     </div>
                   </div>
                 </div>

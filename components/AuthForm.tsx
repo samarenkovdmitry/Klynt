@@ -240,7 +240,7 @@ export function AuthForm({ mode, onSuccess, onSwitchMode, onSentChange, hideSwit
             <button
               type="submit"
               disabled={loading}
-              className="flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading && <RiLoader4Line size={14} className="animate-spin" aria-hidden="true" />}
               {loading
@@ -255,7 +255,7 @@ export function AuthForm({ mode, onSuccess, onSwitchMode, onSentChange, hideSwit
           <button
             type="submit"
             disabled={loading}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-6 text-[15px] font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 text-[15px] font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading && <RiLoader4Line size={16} className="animate-spin" aria-hidden="true" />}
             {loading

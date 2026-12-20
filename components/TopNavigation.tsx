@@ -107,7 +107,7 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
     else { signalRouteStart(); router.push(project.slug ? `/project/${project.slug}` : `/project?projectId=${project.id}`); }
   };
   const navClass = (active: boolean) =>
-    `inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-xl px-2 text-sm transition-colors hover:bg-black/[0.06] ${active ? 'bg-black/[0.06] font-medium text-ink' : 'text-ink-secondary'}`;
+    `inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-sm transition-colors hover:bg-black/[0.06] ${active ? 'bg-black/[0.06] font-medium text-ink' : 'text-ink-secondary'}`;
 
   const formatRelative = (date?: string | null) => {
     if (!date) return t('integrations.never');
@@ -133,13 +133,13 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
       <header className={`sticky top-0 z-40 w-full shrink-0 transition-colors ${scrolled ? 'bg-white/80 backdrop-blur-md' : 'bg-transparent'}`}>
         <nav aria-label={t('nav.workspace')} className="grid h-16 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center justify-self-start">
-          <Link href={pageHref('/project')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-strong" aria-label={`Klynt — ${t('nav.dashboard')}`}>
+          <Link href={pageHref('/project')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-strong" aria-label={`Klynt — ${t('nav.dashboard')}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={logoMarkSrc()} alt="Klynt" className="h-6 w-6" />
           </Link>
           {activeItem !== 'project' && selectedProjectId && (
             <Link href={pageHref('/project')} aria-label={t('nav.backToProject')} title={t('nav.backToProject')}
-              className="ml-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-xl pl-2 pr-3.5 text-sm text-ink-secondary transition-colors hover:bg-black/[0.06] hover:text-ink">
+              className="ml-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-full pl-2 pr-3.5 text-sm text-ink-secondary transition-colors hover:bg-black/[0.06] hover:text-ink">
               <RiArrowLeftSLine size={17} aria-hidden="true" />
               <span className="max-sm:hidden">{t('nav.backToProject')}</span>
             </Link>
@@ -147,7 +147,7 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
           </div>
           <div className="flex min-w-0 items-center justify-self-center">
           <details ref={projectMenu} className="group relative min-w-0" onToggle={event => setProjectMenuOpen(event.currentTarget.open)}>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-xl pl-3.5 pr-2.5 text-base font-medium text-ink outline-none transition-colors hover:bg-black/[0.06] focus-visible:bg-black/[0.06] [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full pl-3.5 pr-2.5 text-base font-medium text-ink outline-none transition-colors hover:bg-black/[0.06] focus-visible:bg-black/[0.06] [&::-webkit-details-marker]:hidden">
               <span className="max-w-[50vw] truncate sm:max-w-[360px]">{selectedProject?.name || t('sidebar.projects')}</span>
               <RiArrowDownSLine size={17} className="shrink-0 text-ink-faint transition-transform group-open:rotate-180" />
             </summary>
@@ -164,7 +164,7 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
                 {loading && projects.length === 0 && <div className="skeleton-shimmer m-2 h-8 rounded" />}
                 {visibleProjects.map(project => (
                   <button key={project.id} onClick={() => selectProject(project)} aria-current={project.id === selectedProjectId ? 'page' : undefined}
-                    className={`flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-fill focus-visible:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong ${project.id === selectedProjectId ? 'font-semibold text-ink' : 'text-ink-secondary'}`}>
+                    className={`flex min-h-10 w-full items-center gap-2 rounded-full px-3 py-2.5 text-left text-sm transition-colors hover:bg-fill focus-visible:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong ${project.id === selectedProjectId ? 'font-semibold text-ink' : 'text-ink-secondary'}`}>
                     <span className="min-w-0 flex-1 truncate">{project.name}</span>
                     {!!project.unresolved_count && (
                       <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-black/[0.07] px-1.5 text-[11px] font-medium leading-none tabular-nums text-ink-secondary"
@@ -179,7 +179,7 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
               </div>
               <div className="mt-1.5 border-t border-line-soft pt-2.5">
                 <button onClick={() => { if (projectMenu.current) projectMenu.current.open = false; setCreateOpen(true); }}
-                  className="flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--accent)] px-3 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
+                  className="flex min-h-11 w-full items-center justify-center rounded-full bg-[var(--accent)] px-3 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
                   {t('sidebar.newProject')}
                 </button>
               </div>
@@ -202,7 +202,7 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
               setSourceMenuOpen(event.currentTarget.open);
               if (event.currentTarget.open && projectMenu.current) projectMenu.current.open = false;
             }}>
-              <summary className="relative flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-xl outline-none transition duration-150 active:scale-[0.95] hover:bg-black/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-strong [&::-webkit-details-marker]:hidden" aria-label={t('nav.projectSettings')} title={t('nav.projectSettings')}>
+              <summary className="relative flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full outline-none transition duration-150 active:scale-[0.95] hover:bg-black/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-strong [&::-webkit-details-marker]:hidden" aria-label={t('nav.projectSettings')} title={t('nav.projectSettings')}>
                 <RiSettingsLine size={22} className="text-ink" aria-hidden="true" />
                 {hasSourceIssue && <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-status-wait-dot" />}
                 {hasSourceIssue && <span className="sr-only">{t('nav.sourceIssue')}</span>}
@@ -238,14 +238,14 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
                       ))}
                       <Link href={pageHref('/integrations')}
                         onClick={() => { if (sourceMenu.current) sourceMenu.current.open = false; }}
-                        className="mt-1 flex min-h-10 w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
+                        className="mt-1 flex min-h-10 w-full items-center rounded-full px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
                         {t('nav.manageSources')}
                       </Link>
                     </>
                   ) : (
                     <Link href={pageHref('/integrations')}
                       onClick={() => { if (sourceMenu.current) sourceMenu.current.open = false; }}
-                      className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
+                      className="flex min-h-10 w-full items-center gap-2.5 rounded-full px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
                       <RiPlugLine size={16} className="text-ink-muted" aria-hidden="true" />
                       {sourceData === null ? t('settings.sources') : t('nav.connectSources')}
                     </Link>
@@ -255,7 +255,7 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
                   <div className="mt-1 border-t border-line-soft pt-1">
                     <Link href={pageHref('/settings')} aria-current={activeItem === 'settings' ? 'page' : undefined}
                       onClick={() => { if (sourceMenu.current) sourceMenu.current.open = false; }}
-                      className="flex min-h-10 w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
+                      className="flex min-h-10 w-full items-center rounded-full px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
                       {t('nav.projectSettings')}
                     </Link>
                   </div>
@@ -264,7 +264,7 @@ export default function TopNavigation({ projects, selectedProjectId, activeItem,
                   <div className="mt-1 border-t border-line-soft pt-1">
                     <p className="truncate px-3 py-1.5 text-xs text-ink-faint">{userEmail}</p>
                     <button onClick={async () => { await createClient().auth.signOut(); signalRouteStart(); router.push('/login'); }}
-                      className="flex min-h-10 w-full items-center rounded-xl px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
+                      className="flex min-h-10 w-full items-center rounded-full px-3 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-strong">
                       {t('sidebar.logout')}
                     </button>
                   </div>

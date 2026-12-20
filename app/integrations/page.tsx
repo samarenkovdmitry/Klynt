@@ -123,7 +123,7 @@ function PrivacyPanel({ projectId, integration, onChanged, defaultOpen = false }
             <button
               onClick={save}
               disabled={busy}
-              className="shrink-0 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="shrink-0 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.slack.save')}
             </button>
@@ -259,7 +259,7 @@ function FigmaWatchPanel({ projectId, integration, onChanged }: {
             <button
               onClick={watch}
               disabled={busy || !fileUrl.trim()}
-              className="rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="rounded-full bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.figma.watch')}
             </button>
@@ -379,7 +379,7 @@ function SlackChannelsPanel({ projectId, integration, onChanged }: {
             <button
               onClick={save}
               disabled={busy}
-              className="shrink-0 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="shrink-0 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.slack.save')}
             </button>
@@ -489,7 +489,7 @@ function LinearTeamsPanel({ projectId, integration, onChanged }: {
             <button
               onClick={save}
               disabled={busy}
-              className="shrink-0 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="shrink-0 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.linear.save')}
             </button>
@@ -545,7 +545,7 @@ function TelegramConnectPanel({ integration, onChanged, busy, manualToken, onCon
                   href={deepLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
+                  className="rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
                 >
                   {t('integrations.telegram.addToChat', { bot: botUsername })}
                 </a>
@@ -571,7 +571,7 @@ function TelegramConnectPanel({ integration, onChanged, busy, manualToken, onCon
             <button
               onClick={() => onConnect(token.trim())}
               disabled={busy || !token.trim()}
-              className="rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="rounded-full bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {t('integrations.connect')}
             </button>
@@ -848,14 +848,14 @@ export default function IntegrationsPage() {
                           <a
                             href={`/api/integrations/${service.source}/connect?project_id=${selectedProjectId}`}
                             onClick={() => track('integration_connect_clicked', { source: service.source })}
-                            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink"
+                            className="inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink"
                           >
                             {t('integrations.reconnect')}
                           </a>
                         )}
                         <button
                           onClick={() => setSettingsSource(service.source)}
-                          className={`inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition duration-200 active:scale-[0.98] ${
+                          className={`inline-flex min-h-10 items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition duration-200 active:scale-[0.98] ${
                             needsSetup
                               ? 'bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
                               : 'border border-line bg-white text-ink-secondary hover:border-line-strong hover:text-ink'
@@ -868,7 +868,7 @@ export default function IntegrationsPage() {
                       <a
                         href={`/api/integrations/${service.source}/connect?project_id=${selectedProjectId}`}
                         onClick={() => track('integration_connect_clicked', { source: service.source })}
-                        className="shrink-0 inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
+                        className="shrink-0 inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)]"
                       >
                         {t('integrations.connect')}
                       </a>
@@ -876,7 +876,7 @@ export default function IntegrationsPage() {
                       <button
                         onClick={() => connectTelegram()}
                         disabled={telegramBusy}
-                        className="shrink-0 inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                        className="shrink-0 inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50"
                       >
                         {t('integrations.connect')}
                       </button>
@@ -1009,7 +1009,7 @@ export default function IntegrationsPage() {
                   <a
                     href={`/api/integrations/${settingsSource}/connect?project_id=${selectedProjectId}`}
                     onClick={() => track('integration_connect_clicked', { source: settingsSource })}
-                    className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink"
+                    className="inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink"
                   >
                     {t('integrations.reconnect')}
                   </a>
@@ -1018,7 +1018,7 @@ export default function IntegrationsPage() {
                 )}
                 <button
                   onClick={() => setDisconnectTarget(settingsSource)}
-                  className="inline-flex min-h-10 items-center rounded-xl pl-4 py-2 text-sm font-medium text-ink-faint transition duration-200 active:scale-[0.98] hover:text-red-600"
+                  className="inline-flex min-h-10 items-center rounded-full pl-4 py-2 text-sm font-medium text-ink-faint transition duration-200 active:scale-[0.98] hover:text-red-600"
                 >
                   {t('integrations.disconnect')}
                 </button>

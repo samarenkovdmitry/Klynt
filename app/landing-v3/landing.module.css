@@ -69,7 +69,7 @@
 
 @media (max-width: 600px) {
   .hero { padding: 40px 24px 56px; min-height: 0; }
-  .heroTitle { font-size: clamp(29px, 7.5vw, 40px); }
+  .heroTitle { font-size: clamp(33px, 9.2vw, 44px); }
   .edgeLeft, .edgeRight { width: 145px; height: 145px; }
   .edgeLeft svg, .edgeRight svg { width: 280px; }
   .resolvedLayers { width: 108px; height: 72px; margin-bottom: 24px; }
@@ -119,7 +119,7 @@
 .agreementCta { position: relative; padding: 48px 24px 80px; text-align: center; }
 @media (max-width: 700px) {
   .agreementStory { grid-template-columns: 1fr; gap: 32px; max-width: 480px; padding: 0 24px 32px; }
-  .agreementTitle { text-align: center; }
+  .agreementTitle { text-align: center; font-size: 26px; }
   .agreementQuestion { margin-left: 36px; }
   .agreementCta { padding: 40px 24px 64px; }
 }
@@ -145,5 +145,3 @@
 @media (max-width: 700px) { .agreementLogged { margin-left: 36px; } }
 
 .agreementCtaButton { position: relative; box-shadow: 0 14px 30px -14px rgb(21 26 35 / .4); }
-.agreementCtaButton::before { content: ''; position: absolute; inset: -4px; border-radius: 999px; padding: 2px; background: linear-gradient(120deg, rgb(111 196 234 / .95), rgb(255 255 255 / .85) 38%, rgb(243 154 190 / .95) 72%, rgb(255 255 255 / .55)); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; transition: opacity .2s; }
-.agreementCtaButton:hover::before { background: linear-gradient(120deg, rgb(80 185 230), rgb(255 255 255) 38%, rgb(240 130 178) 72%, rgb(255 255 255 / .7)); }

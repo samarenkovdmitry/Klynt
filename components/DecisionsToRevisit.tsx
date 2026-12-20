@@ -136,12 +136,12 @@ export default function DecisionsToRevisit({
           <div className="mt-5 flex flex-wrap gap-2">
             <button type="button" disabled={!!busy}
               onClick={() => submit({ id: r.id, review: 'reconsider' }, r.id)}
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50">
+              className="inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition duration-200 active:scale-[0.98] hover:bg-[var(--accent-hover)] disabled:opacity-50">
               {busy === r.id ? C.saving : C.reconsider}
             </button>
             <button type="button" disabled={!!busy}
               onClick={() => submit({ id: r.id, review: 'not_related' }, r.id)}
-              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50">{C.unrelated}</button>
+              className="inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition duration-200 active:scale-[0.98] hover:border-line-strong hover:text-ink disabled:opacity-50">{C.unrelated}</button>
           </div>
         </article>)}
       </div>

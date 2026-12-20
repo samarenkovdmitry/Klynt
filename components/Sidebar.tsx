@@ -114,7 +114,7 @@ export default function Sidebar({ projects, selectedProjectId, activeItem, onPro
       )}
       <button
         onClick={() => setUserMenuOpen(v => !v)}
-        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${userMenuOpen ? 'bg-fill' : 'bg-fill-soft hover:bg-fill'}`}
+        className={`flex w-full items-center gap-2.5 rounded-full px-3 py-2.5 text-left transition-colors ${userMenuOpen ? 'bg-fill' : 'bg-fill-soft hover:bg-fill'}`}
       >
         <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center overflow-hidden rounded-full">
           <Avatar name={userEmail} email={userEmail} className="text-[10px]" />
